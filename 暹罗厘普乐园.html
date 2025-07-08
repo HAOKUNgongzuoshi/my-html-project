@@ -1,0 +1,4069 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <title>可爱宠物乐园 - HAOKUN工作室</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #ffe6fa;
+      font-family: 'Comic Sans MS', '微软雅黑', cursive, sans-serif;
+    }
+    #gameCanvas {
+      position: absolute;
+      left: 0; top: 0;
+      width: 100vw;
+      height: 100vh;
+      display: block;
+      background: linear-gradient(180deg, #ffe6fa 0%, #fff6e6 100%);
+      z-index: 10;
+    }
+    #mainUI {
+      display: none;
+      position: absolute;
+      left: 0; top: 0;
+      width: 100vw;
+      height: 100vh;
+      z-index: 20;
+      text-align: center;
+    }
+    .cute-btn {
+      display: inline-block;
+      margin: 1.5vw;
+      padding: 3vw 6vw;
+      font-size: 5vw;
+      border-radius: 2vw;
+      background: linear-gradient(90deg, #ffb6e6 0%, #ffe6a6 100%);
+      color: #fff;
+      border: none;
+      box-shadow: 0 0.5vw 1vw #ffb6e6a0;
+      transition: transform 0.1s;
+      cursor: pointer;
+      outline: none;
+    }
+    .cute-btn:active {
+      transform: scale(0.95);
+    }
+    #petArea {
+      margin-top: 5vw;
+      margin-bottom: 5vw;
+    }
+    #petImg {
+      width: 40vw;
+      height: 40vw;
+      border-radius: 50%;
+      background: #fff8;
+      box-shadow: 0 0 2vw #ffb6e6a0;
+      object-fit: contain;
+      border: 0.5vw solid #ffe6a6;
+    }
+    @media (min-width: 600px) {
+      .cute-btn { font-size: 2em; padding: 1em 2em; }
+      #petImg { width: 200px; height: 200px; }
+    }
+  </style>
+</head>
+<body>
+  <!-- 启动画面Canvas -->
+  <canvas id="gameCanvas"></canvas>
+  <!-- 主界面UI -->
+  <div id="mainUI">
+    <!-- 侧边栏功能按钮区 -->
+    <div id="sideFuncBtnArea" style="position:fixed;left:2vw;top:18vh;z-index:30;display:flex;flex-direction:column;gap:2vw;">
+      <button class="cute-btn" style="font-size:3.5vw;padding:2vw 4vw;min-width:18vw;" onclick="explorePark()">乐园探索</button>
+      <button class="cute-btn" style="font-size:3.5vw;padding:2vw 4vw;min-width:18vw;" onclick="playMiniGame()">小游戏</button>
+      <button class="cute-btn" style="font-size:3.5vw;padding:2vw 4vw;min-width:18vw;" onclick="openBag()">背包</button>
+    </div>
+    <!-- 右侧边栏签名模块 -->
+    <div id="sideSignArea" style="position:fixed;right:2vw;top:18vh;z-index:30;display:flex;flex-direction:column;align-items:flex-end;gap:2vw;max-width:38vw;">
+      <div id="petSignDiv" style="font-size:3.5vw;color:#43a047;background:#fff8;padding:2vw 3vw;border-radius:2vw;box-shadow:0 0 1vw #43a04722;max-width:32vw;word-break:break-all;margin-bottom:1vw;"></div>
+      <button class="cute-btn" style="font-size:3.2vw;padding:1.5vw 3vw;background:#43a047;color:#fff;" onclick="setPetSign()">设置签名</button>
+    </div>
+    <div style="margin-top:3vw;">
+      <button class="cute-btn" style="font-size:4vw;" onclick="openSignTask()">签到/任务</button>
+    </div>
+    <div style="margin-top:3vw;">
+      <button class="cute-btn" style="font-size:4vw;background:#b6e6ff;color:#039be5;" onclick="sharePet()">分享宠物</button>
+    </div>
+    <div style="margin-top:3vw;">
+      <button class="cute-btn" style="font-size:4vw;background:#ffe6a6;color:#ffb300;" onclick="openSocial()">好友/排行</button>
+    </div>
+    <div id="mainUI">
+      <div style="margin-top:3vw;">
+        <button class="cute-btn" style="font-size:4vw;background:#ffb300;color:#fff;" onclick="openMyAchieve()">我的成就</button>
+      </div>
+    </div>
+    <div id="petArea">
+      <div style="position:relative;display:inline-block;">
+        <img id="petImg" src="" alt="宠物" ontouchend="showPetMenu(event)" onclick="showPetMenu(event)">
+        <div id="petDeco" style="position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;"></div>
+      </div>
+      <div id="petStatus" style="margin:2vw 0;font-size:4vw;color:#ff69b4;"></div>
+      <div>
+        <button class="cute-btn" onclick="choosePet()">更换宠物</button>
+      </div>
+    </div>
+    <!-- 新增：漫画故事按钮 -->
+    <div id="comicStoryBtnArea" style="margin:2vw 0 2vw 0;">
+      <button class="cute-btn" style="font-size:4vw;background:#b6e6ff;color:#039be5;" onclick="openComicStory()">故事</button>
+    </div>
+    </div>
+  <!-- 厘普币右上角显示 -->
+  <div id="coinBar" style="position:fixed;top:2vw;right:2vw;z-index:1000;display:flex;align-items:center;font-size:5vw;background:#fff8;padding:1vw 2vw;border-radius:2vw;box-shadow:0 0 1vw #ffb6e6a0;">
+    <span id="coinIcon" style="display:inline-block;width:6vw;height:6vw;vertical-align:middle;margin-right:1vw;">
+      <svg viewBox="0 0 40 40" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="20" cy="20" r="18" fill="#ffe6a6" stroke="#ffb300" stroke-width="3"/>
+        <ellipse cx="20" cy="20" rx="13" ry="13" fill="#fffde6"/>
+        <text x="20" y="26" text-anchor="middle" font-size="18" font-family="Comic Sans MS,微软雅黑" fill="#ffb300" font-weight="bold">S</text>
+      </svg>
+    </span>
+    <span id="coinNum">0</span>
+  </div>
+  <script>
+    // 故事内容（修复：全局声明）
+    const storyList = [
+      
+
+       " 名媛茶会灾难\n厘普布置镶金边下午茶，高喊：“Top位的优雅，现在开始！”多栋叼着面包片进场，一跤扑翻三层蛋糕塔。奶油糊了厘普一脸。“窝囊废！”厘普尖叫追打。秀珍优雅拍照发群：“今日甜点：愤怒厘普蛋糕.jpg”。田中缩在桌下：“碳水化合物…让人绝望…”小河趁机叼走整个茶壶架狂奔：“地球引力，失效！”",
+
+       " 超市大叼杀\n全家逛超市。小河见啥叼啥：苹果叼飞，促销单叼碎，假发精准套多栋头上。厘普拎着LV小包训斥：“Top位小猫不能如此粗鲁！”话音刚落，小河叼起穿恐龙玩偶服的店员悬半空。“吐出来！那是人！”厘普抓狂。店员惊恐钻出。多栋迷糊叼过工牌：“新…会员卡？”秀珍核对清单：“漏叼了辣椒酱呢~”田中已缩进空购物车：“结账区…人类文明的绞肉机…”",
+
+
+
+       " “五彩斑斓的黑”大作战\n甲方要求：“LOGO要五彩斑斓的黑，明天交！”厘普暴走：“Top位的创意不容玷污！发疯攻击准备！”多栋在沙发蜷成团：“第100稿？梦里有。”秀珍温柔递咖啡：“亲，违约金是您植发费用的300%哦~”田中对着计算器呢喃：“赔钱…不如世界毁灭…”小河一口叼住甲方刚放的U盘嚼得嘎嘣响：“甲方味道…像塑料？”甲方逃窜。全家击掌：“窝囊费，加倍！”",
+
+
+       " 地球吞噬计划破产\n小河宣布吞地球，冲向公园地球仪。厘普冷笑插腰：“先吞太阳吧废物！”多栋慢悠悠叼走底座：“吞完…还我…当枕头…”秀珍掏出辣椒酱刷地球仪：“风味地球，限定发售~”田中抱头：“吞噬吧…累了…”小河猛吸——叼住鸽子。鸽子扑棱狂扇耳光，小河吐毛呸呸：“地球…退订！”厘普鄙视：“Top位小猫就不吃鸽子，脏。”",
+
+
+       " 鬼屋探险变喜剧\n试胆大会，全家进鬼屋。黑漆漆中：“嗷——！”尖叫是厘普发出的——多栋把冰凉的手搭她肩上。“找死吗窝囊废！”厘普暴怒追打。假鬼跳出来，小河兴奋扑倒叼住鬼头套乱甩：“新玩具！”秀珍给吓晕的假鬼盖上手帕：“安心睡吧，保险费已扣除~”田中缩墙角画圈：“鬼有什么可怕…工资单才惊悚…”",
+
+       " 减肥计划秒崩盘\n厘普宣布全家减肥。“Top位的腰线！现在！”她甩出蔬菜汁。多栋舔着炸鸡盒：“卡路里…美味…”秀珍“贴心”给大家倒果汁：“鲜榨的哦~”众人喝下狂咳——是浓缩柠檬汁！“补充VC嘛~”秀珍笑。田中被酸到灵魂出窍：“味觉…也毁灭吧…”小河叼走整盘鸡腿消失：“负重训练，开始！”",
+
+
+       " 直播翻车现场\n厘普开直播教美妆：“Top位小猫的完美教程！”多栋入镜，一头栽进粉底液，变京剧脸。“窝囊废滚开！”厘普抓狂推搡。小河叼起镜头满屋跑，画面天旋地转。秀珍入镜微笑：“家人们点关注，抽奖送厘普同款粉底液哦（被多栋用过的）~”弹幕狂笑中，田中缩在镜头盲区：“互联网…人类的精神排泄场…”",
+
+
+       " 找手机大乱斗\n厘普手机掉沙发缝。“Top位的洞察力！地毯式搜索！”她掀翻沙发垫。多栋趴原地懒洋洋：“沙发吃掉了…鉴定完毕…”秀珍掏出新手机给田中：“先用这个~”田中开机——壁纸是“丧气咸鱼每日鼓励图”。“精神攻击…”田中石化。小河从狗窝叼出手机，屏碎成蛛网：“找到！嘎嘣脆纪念版！”",
+
+       " 温馨野营惊魂\n露营夜，众人围篝火。厘普烤棉花糖：“Top位的野外美学！”多栋烤一半睡着，糊味弥漫。小河叼起燃烧的木棍当火炬乱舞：“光明！征服！”火星四溅。厘普尖叫灭火。秀珍“不小心”把水全浇厘普头上：“灭火要紧呀~”田中裹紧睡袋：“野外…果然该灭绝…”",
+
+       " 电梯惊魂60秒\n全员困电梯。厘普狂按警铃：“Top位时间宝贵！”多栋顺势躺倒：“终于…合法睡觉…”秀珍温柔广播：“亲爱的乘客，每分钟滞纳金已从您账户扣除，祝您愉快~”田中捂心口：“窒息…免费的…”小河突然兴奋地啃电梯按钮：“新口味金属！”警铃大响变故障音。",
+
+
+       " 健身房的灾难\n厘普办健身卡逼全家去。“Top位的线条！动起来！”她踩跑步机。多栋在瑜伽垫上秒睡流口水。小河把哑铃当骨头叼着玩抛接，砸坏跑步机面板。厘普气疯。秀珍递账单给经理：“维修费从这家伙工资扣（指向厘普）~”田中在动感单车上眼神死：“运动…另一种呼吸死刑…”",
+    
+       " 生日“惊喜”派对\n秀珍生日。厘普策划“惊喜”，众人埋伏。秀珍进门开灯——“Surprise！Top位惊喜！”彩带喷出糊她脸。多栋抱着蛋糕打盹，蛋糕糊自己身上。小河叼走最大礼物盒狂奔。田中从藏身柜里传出闷声：“惊喜…不如永眠…”秀珍擦掉奶油微笑：“真开心呀，待会儿玩‘猜猜谁策划的复仇’游戏哦~”",
+
+
+       " 打车软件大失败\n全家打车。厘普高喊：“Top位优先叫车！”司机被她的气势吓跑三辆。多栋蹲路边：“车…会自己来…”小河追着一辆出租车轮胎啃。秀珍微笑下单：“豪华专车哦~”结果来了辆婴儿车大小的小电驴。“备注出错啦~这是‘宝宝专车’~”司机说。田中对天流泪：“通勤…地狱的早班车…”",
+
+
+       " 看恐怖片之夜\n看恐怖片。鬼脸突现，厘普尖叫掐住旁边多栋的脖子：“窝囊废保护我！”多栋被掐翻白眼：“保…护…费…”秀珍淡定吃爆米花：“血浆特效值30元预算呢。”田中蒙头：“视觉污染…比职场轻点…”小河对着电视里的鬼猛扑，撞翻投影仪，画面定格在鬼的扭曲大脸上。",
+
+
+       " 组队打游戏内战\n联机打游戏。厘普指挥：“Top位输出！跟上！”多栋挂机泡温泉：“风景…不错…”秀珍偷偷把队友（厘普）道具全卖了：“帮亲清理库存~”田中被Boss追杀掉线：“网线…生命的脐带…”小河叼着手柄狂甩，游戏角色鬼畜乱舞秒杀全场（含队友）。系统提示：【小河酱】完成了五杀！",
+
+
+
+       " 家庭会议：宠物命名\n商讨小河正式名字。厘普：“Top位之王，宇宙霸霸！”多栋嘟囔：“饭团…”秀珍在本本上写：“候选：铁胃·叼星者·小河”田中弱弱举手：“叫…虚空…？”小河“啊呜”叼住提名本嚼碎。“否决无效！”所有人喊。最终定名：“叼人执照持有者 · 小河”。",
+
+
+
+       " DIY家具大崩溃\n买组装书柜。厘普看说明书：“Top位的工程学，简单！”多栋把螺丝当糖豆差点吃下。秀珍“指导”：“A板插F洞，使劲哦~”结果整个柜子扭曲成毕加索风格。田中被倒下的侧板盖住：“棺材…提前体验…”小河快乐叼着螺丝刀当飞镖乱扔，钉穿厘普刚挂好的Top位荣誉证书。",
+
+
+
+       " 公园拍照修罗场\n厘普让多栋拍她美照。“Top位45度角！懂？”多栋眯眼看屏幕：“按哪个…是拍照…”手指乱戳。拍出来都是模糊、鼻孔或地面。厘普暴怒。小河叼起手机跑给秀珍拍。秀珍拍下厘普发狂追多栋的丑照设置屏保：“活力四射呢~”田中躲树后：“镜头…灵魂摄取器…”",
+
+
+
+       " “整蛊”药水风波\n秀珍发明“欢乐药水”。厘普不屑：“Top位无需外力！”多栋迷糊当果汁喝下，开始倒立背圆周率。小河舔了点，叼着秀珍满屋跑圈。田中惊恐拒绝：“活着…本身就是慢性中毒…”厘普为阻止混乱去抢药水，绊倒泼自己一身。结果…她也开始抱着扫帚跳华尔兹。秀珍录像：“新产品：强制艺术细菌~”",
+
+
+
+       "博物馆之夜闹剧\n参观恐龙展。厘普指化石：“Top位时代的霸主！”多栋靠骨架打哈欠：“古床…”田中叹气：“灭绝…终极归宿…”小河突然激动，猛扑向霸王龙头骨试图叼走！警报大响。厘普死命抱住小河后腿：“不准亵渎远古Top位！”秀珍淡定对保安解释：“我家宝宝想跟历史亲密接触~按分钟收费吗？”多栋顺手捡起震落的恐龙爪子：“新…枕头…”",
+
+
+    ];
+    // 适配Canvas尺寸
+    function resizeCanvas() {
+      const canvas = document.getElementById('gameCanvas');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // 启动动画 - "HAOKUN工作室"炫酷可爱动画
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    let startTime = null;
+    let animationDone = false;
+    // 彩带参数
+    const ribbons = Array.from({length: 8}, (_,i)=>({
+      x: Math.random()*window.innerWidth,
+      y: -Math.random()*100-50,
+      color: `hsl(${i*45},90%,80%)`,
+      speed: 1+Math.random()*2,
+      angle: Math.random()*Math.PI*2
+    }));
+    // 可爱表情
+    const faces = ['(｡•ᴗ•｡)', '(≧◡≦)', '(๑•͈ᴗ•͈)', '(｡♥‿♥｡)', '(｡•̀ᴗ-)✧'];
+    function drawStartupAnim(ts) {
+      if (!startTime) startTime = ts;
+      const t = (ts - startTime) / 1000;
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // 背景渐变
+      const grad = ctx.createLinearGradient(0,0,0,canvas.height);
+      grad.addColorStop(0,'#ffe6fa');
+      grad.addColorStop(1,'#fff6e6');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      // 彩带
+      ribbons.forEach(rib=>{
+        ctx.save();
+        ctx.translate(rib.x, rib.y += rib.speed);
+        ctx.rotate(rib.angle + t);
+        ctx.beginPath();
+        ctx.moveTo(0,0);
+        for(let i=0;i<20;i++){
+          ctx.lineTo(Math.sin(i/2)*8, i*4);
+        }
+        ctx.strokeStyle = rib.color;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.restore();
+        if(rib.y > canvas.height+40) rib.y = -Math.random()*100-50;
+      });
+      // "HAOKUN工作室" 文字动画
+      ctx.save();
+      ctx.font = `bold ${Math.floor(canvas.width/8)}px 'Comic Sans MS', '微软雅黑', cursive`;
+      ctx.textAlign = 'center';
+      ctx.shadowColor = '#ffb6e6';
+      ctx.shadowBlur = 30;
+      ctx.fillStyle = `hsl(${(t*60)%360},90%,70%)`;
+      ctx.fillText('HAOKUN', canvas.width/2, canvas.height/2-40);
+      ctx.font = `bold ${Math.floor(canvas.width/16)}px 'Comic Sans MS', '微软雅黑', cursive`;
+      ctx.shadowColor = '#ffe6a6';
+      ctx.fillStyle = '#ffb6e6';
+      ctx.fillText('工作室', canvas.width/2, canvas.height/2+40);
+      ctx.restore();
+      // 可爱表情弹跳
+      const face = faces[Math.floor(t)%faces.length];
+      ctx.save();
+      ctx.font = `bold ${Math.floor(canvas.width/12)}px 'Comic Sans MS', '微软雅黑', cursive`;
+      ctx.textAlign = 'center';
+      ctx.globalAlpha = 0.7+0.3*Math.sin(t*2);
+      ctx.fillText(face, canvas.width/2, canvas.height/2+120+Math.sin(t*3)*20);
+      ctx.restore();
+      // 点击提示
+      if(t>2) {
+        ctx.save();
+        ctx.font = `bold ${Math.floor(canvas.width/22)}px 'Comic Sans MS', '微软雅黑', cursive`;
+        ctx.textAlign = 'center';
+        ctx.globalAlpha = 0.7+0.3*Math.sin(t*4);
+        ctx.fillStyle = '#ffb6e6';
+        ctx.fillText('点击屏幕进入乐园', canvas.width/2, canvas.height*0.8);
+        ctx.restore();
+      }
+      if(!animationDone) requestAnimationFrame(drawStartupAnim);
+    }
+    drawStartupAnim(performance.now());
+    // 点击进入主界面
+    canvas.addEventListener('touchend', enterGame, {once:true});
+    canvas.addEventListener('click', enterGame, {once:true});
+    function enterGame() {
+      // 恢复上次选择的宠物
+    let savedPet = localStorage.getItem('cute_current_pet');
+    if (savedPet !== null) {
+      currentPet = parseInt(savedPet, 10);
+    }
+      animationDone = true;
+      document.getElementById('gameCanvas').style.display = 'none';
+      document.getElementById('mainUI').style.display = 'block';
+      showPet();
+    }
+    // SVG转DataURL工具
+    function svgToDataUrl(svg) {
+      return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+    }
+    // 宠物数据
+    const pets = [
+      // 1. 暹罗厘普（暹罗猫，热烈洒脱、自信、搞事担当）
+      {name:'暹罗厘普',
+        img: svgToDataUrl(`<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="60" width="120" height="100" rx="40" fill="#f5e6c8" stroke="#000" stroke-width="4"/>
+          <rect x="60" y="20" width="30" height="40" rx="14" fill="#f5e6c8" stroke="#000" stroke-width="4"/>
+          <rect x="110" y="20" width="30" height="40" rx="14" fill="#f5e6c8" stroke="#000" stroke-width="4"/>
+          <ellipse cx="80" cy="110" rx="18" ry="18" fill="#fff" stroke="#000" stroke-width="3"/>
+          <ellipse cx="120" cy="110" rx="18" ry="18" fill="#fff" stroke="#000" stroke-width="3"/>
+          <ellipse cx="80" cy="110" rx="7" ry="10" fill="#222"/>
+          <ellipse cx="120" cy="110" rx="7" ry="7" fill="#222"/>
+          <ellipse cx="80" cy="108" rx="2.5" ry="2.5" fill="#fff"/>
+          <ellipse cx="120" cy="108" rx="2.5" ry="2.5" fill="#fff"/>
+          <path d="M90 135 Q100 145 110 135 Q105 140 95 135" stroke="#000" stroke-width="3" fill="none"/>
+          <ellipse cx="100" cy="140" rx="10" ry="6" fill="#f9b"/>
+          <ellipse cx="70" cy="135" rx="5" ry="2.5" fill="#f9b"/>
+          <ellipse cx="130" cy="135" rx="5" ry="2.5" fill="#f9b"/>
+          <ellipse cx="60" cy="40" rx="6" ry="10" fill="#f5e6c8" stroke="#000" stroke-width="2" transform="rotate(-20 60 40)"/>
+        </svg>`),
+        desc: '热烈洒脱、随时发疯的"搞事担当"，自信且从不精神内耗，永远以"我最棒"的姿态出现。'
+      },
+      // 2. 比格多栋（比格犬，邪恶坏萌、摆烂王者）
+      {name:'比格多栋',
+        img: svgToDataUrl(`<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+          <rect x="20" y="60" width="160" height="80" rx="40" fill="#c99c6a" stroke="#000" stroke-width="4"/>
+          <rect x="0" y="50" width="50" height="100" rx="22" fill="#c99c6a" stroke="#000" stroke-width="4"/>
+          <rect x="150" y="50" width="50" height="100" rx="22" fill="#c99c6a" stroke="#000" stroke-width="4"/>
+          <rect x="60" y="70" width="80" height="80" rx="30" fill="#fff" stroke="#000" stroke-width="4"/>
+          <ellipse cx="100" cy="110" rx="38" ry="32" fill="#fff"/>
+          <ellipse cx="80" cy="120" rx="13" ry="10" fill="#222"/>
+          <ellipse cx="120" cy="120" rx="8" ry="8" fill="#222"/>
+          <ellipse cx="80" cy="118" rx="3" ry="3" fill="#fff"/>
+          <ellipse cx="120" cy="118" rx="2" ry="2" fill="#fff"/>
+          <ellipse cx="100" cy="135" rx="12" ry="6" fill="#f9b"/>
+          <ellipse cx="70" cy="130" rx="7" ry="3" fill="#f9b"/>
+          <ellipse cx="130" cy="130" rx="7" ry="3" fill="#f9b"/>
+          <path d="M92 145 Q100 150 108 145 Q104 148 96 145" stroke="#000" stroke-width="3" fill="none"/>
+          <ellipse cx="100" cy="150" rx="6" ry="2" fill="#fff"/>
+          <ellipse cx="30" cy="70" rx="8" ry="16" fill="#c99c6a" stroke="#000" stroke-width="2"/>
+        </svg>`),
+        desc: '邪恶坏萌的"摆烂王者"，三分钟热度，人生信条是"优雅地躺平"，代表反内卷态度。'
+      },
+      // 3. 兔子秀珍（兔子，外热内冷、粉切黑）
+      {name:'兔子秀珍',
+        img: svgToDataUrl(`<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+          <rect x="40" y="60" width="120" height="100" rx="40" fill="#ffb6c1" stroke="#000" stroke-width="4"/>
+          <rect x="60" y="10" width="20" height="60" rx="10" fill="#ffb6c1" stroke="#000" stroke-width="4"/>
+          <rect x="120" y="20" width="20" height="60" rx="10" fill="#ffb6c1" stroke="#000" stroke-width="4"/>
+          <ellipse cx="80" cy="110" rx="13" ry="13" fill="#fff" stroke="#000" stroke-width="3"/>
+          <ellipse cx="120" cy="110" rx="13" ry="13" fill="#fff" stroke="#000" stroke-width="3"/>
+          <ellipse cx="80" cy="110" rx="5" ry="5" fill="#222"/>
+          <ellipse cx="120" cy="110" rx="5" ry="5" fill="#222"/>
+          <ellipse cx="80" cy="110" rx="2" ry="2" fill="#fff"/>
+          <ellipse cx="120" cy="110" rx="2" ry="2" fill="#fff"/>
+          <ellipse cx="100" cy="140" rx="8" ry="4" fill="#f9b"/>
+          <ellipse cx="100" cy="150" rx="10" ry="5" fill="#fff6e6"/>
+          <path d="M90 135 Q100 140 110 135" stroke="#000" stroke-width="2" fill="none"/>
+          <ellipse cx="70" cy="135" rx="4" ry="2" fill="#f9b"/>
+          <ellipse cx="130" cy="135" rx="4" ry="2" fill="#f9b"/>
+          <ellipse cx="65" cy="25" rx="6" ry="14" fill="#ffb6c1" stroke="#000" stroke-width="2"/>
+        </svg>`),
+        desc: '外热内冷的"粉切黑"，表面温柔实则疏离，擅长倾听但内心独立。'
+      },
+      // 4. 张田中（胡萝卜，厌世、丧、INFP）
+      {name:'张田中',
+        img: svgToDataUrl(`<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+          <ellipse cx="100" cy="110" rx="50" ry="70" fill="#ff9933" stroke="#000" stroke-width="4"/>
+          <rect x="70" y="30" width="60" height="30" rx="10" fill="#7fc242" stroke="#000" stroke-width="4"/>
+          <ellipse cx="100" cy="110" rx="45" ry="65" fill="none" stroke="#e67c1a" stroke-width="4"/>
+          <ellipse cx="80" cy="120" rx="13" ry="13" fill="#fff" stroke="#000" stroke-width="3"/>
+          <ellipse cx="120" cy="120" rx="13" ry="13" fill="#fff" stroke="#000" stroke-width="3"/>
+          <ellipse cx="80" cy="120" rx="4" ry="4" fill="#222"/>
+          <ellipse cx="120" cy="120" rx="4" ry="4" fill="#222"/>
+          <ellipse cx="80" cy="120" rx="1.5" ry="1.5" fill="#fff"/>
+          <ellipse cx="120" cy="120" rx="1.5" ry="1.5" fill="#fff"/>
+          <ellipse cx="100" cy="140" rx="8" ry="4" fill="#f9b"/>
+          <ellipse cx="100" cy="150" rx="10" ry="5" fill="#fff6e6"/>
+          <path d="M90 135 Q100 130 110 135" stroke="#000" stroke-width="2" fill="none"/>
+          <ellipse cx="70" cy="135" rx="4" ry="2" fill="#f9b"/>
+          <ellipse cx="130" cy="135" rx="4" ry="2" fill="#f9b"/>
+          <!-- 丧线条：移到眼睛下方，表现黑眼圈 -->
+          <rect x="70" y="128" width="20" height="2" fill="#bbb" rx="1"/>
+          <rect x="110" y="128" width="20" height="2" fill="#bbb" rx="1"/>
+          <rect x="70" y="132" width="20" height="2" fill="#bbb" rx="1"/>
+          <rect x="110" y="132" width="20" height="2" fill="#bbb" rx="1"/>
+        </svg>`),
+        desc: '永远在丧的"厌世胡萝卜"，四根线条脸可摆多样丧表情，MBTI为INFP（东亚常见内向型）。'
+      },
+      // 5. 鹈鹕小河（鹈鹕，快乐笨蛋、吃货、无厘头）
+      {name:'鹈鹕小河',
+        img: svgToDataUrl(`<svg width="200" height="200" xmlns="http://www.w3.org/2000/svg">
+          <rect x="60" y="80" width="80" height="60" rx="30" fill="#fff" stroke="#000" stroke-width="4"/>
+          <rect x="30" y="100" width="40" height="20" rx="10" fill="#fff" stroke="#000" stroke-width="4"/>
+          <rect x="130" y="100" width="40" height="20" rx="10" fill="#fff" stroke="#000" stroke-width="4"/>
+          <!-- 嘴巴张开：大椭圆 -->
+          <ellipse cx="120" cy="135" rx="32" ry="18" fill="#f5d6a6" stroke="#000" stroke-width="3"/>
+          <ellipse cx="120" cy="140" rx="20" ry="7" fill="#fff6e6" opacity="0.7"/>
+          <ellipse cx="90" cy="110" rx="10" ry="10" fill="#222"/>
+          <ellipse cx="90" cy="110" rx="3" ry="3" fill="#fff"/>
+          <ellipse cx="100" cy="140" rx="10" ry="6" fill="#f9b"/>
+          <ellipse cx="100" cy="150" rx="12" ry="6" fill="#fff6e6"/>
+          <ellipse cx="80" cy="135" rx="5" ry="2.5" fill="#f9b"/>
+          <ellipse cx="120" cy="135" rx="5" ry="2.5" fill="#f9b"/>
+          <rect x="80" y="140" width="10" height="20" rx="4" fill="#000"/>
+          <rect x="110" y="140" width="10" height="20" rx="4" fill="#000"/>
+          <!-- 嘴里叼草 -->
+          <ellipse cx="140" cy="145" rx="8" ry="3" fill="#7fc242"/>
+          <ellipse cx="140" cy="145" rx="3" ry="1.5" fill="#fff"/>
+        </svg>`),
+        desc: '快乐笨蛋，"无差别叼人"的吃货，单纯无心眼，行为无厘头如"想把地球吃掉"。'
+      },
+    ];
+    let currentPet = 0;
+    // 宠物属性
+    let petStatus = getPetStatus();
+    function getPetStatus() {
+      try {
+        return JSON.parse(localStorage.getItem('cute_pet_status')||'{"mood":80,"hunger":60,"level":1,"exp":0}');
+      } catch(e) {
+        return {mood:80, hunger:60, level:1, exp:0};
+      }
+    }
+    function savePetStatus() {
+      localStorage.setItem('cute_pet_status', JSON.stringify(petStatus));
+    }
+    // 宠物表情
+    const petFaces = [
+      '(｡•ᴗ•｡)', // 正常
+      '(๑´ڡ`๑)', // 吃东西
+      '(｡♥‿♥｡)', // 开心
+      '(｡•́︿•̀｡)', // 不开心
+      '(｡•́︿•̀｡)ﾉ✧', // 逗乐
+      '(｡•̀ᴗ-)✧', // 得意
+      'ʕ•ᴥ•ʔ', // 等级2解锁
+      '(｡･ω･｡)ﾉ♡' // 等级3解锁
+    ];
+    let petFaceIdx = 0;
+    // 宠物装饰状态
+    let petDeco = getPetDeco();
+    function getPetDeco() {
+      try {
+        return JSON.parse(localStorage.getItem('cute_pet_deco')||'{}');
+      } catch(e) { return {}; }
+    }
+    function savePetDeco() {
+      localStorage.setItem('cute_pet_deco', JSON.stringify(petDeco));
+    }
+    // 显示宠物装饰
+    function showPetDeco() {
+      let decoDiv = document.getElementById('petDeco');
+      decoDiv.innerHTML = '';
+      // 百分比定位，适配不同头像尺寸
+      const decoMap = {
+        hat: `<svg width="60%" height="28%" style="position:absolute;left:20%;top:8%;pointer-events:none;" viewBox="0 0 200 80"><ellipse cx="100" cy="55" rx="55" ry="25" fill="#ffb6e6" stroke="#ff69b4" stroke-width="4"/><ellipse cx="100" cy="70" rx="35" ry="15" fill="#fff" stroke="#ffb6e6" stroke-width="2"/></svg>` ,
+        glass: `<svg width="60%" height="18%" style="position:absolute;left:20%;top:50%;pointer-events:none;" viewBox="0 0 200 60"><ellipse cx="60" cy="30" rx="22" ry="14" fill="none" stroke="#333" stroke-width="4"/><ellipse cx="140" cy="30" rx="22" ry="14" fill="none" stroke="#333" stroke-width="4"/><line x1="82" y1="30" x2="118" y2="30" stroke="#333" stroke-width="4"/></svg>` ,
+        scarf: `<svg width="60%" height="16%" style="position:absolute;left:20%;top:87%;pointer-events:none;" viewBox="0 0 200 60"><path d="M70 30 Q100 60 130 30 Q120 50 100 45 Q80 50 70 30" fill="#ffb300" stroke="#ff69b4" stroke-width="3"/></svg>` ,
+        bow: `<svg width="22%" height="14%" style="position:absolute;left:62%;top:30%;pointer-events:none;" viewBox="0 0 60 40"><ellipse cx="15" cy="20" rx="13" ry="18" fill="#ffb6e6" stroke="#ff69b4" stroke-width="2"/><ellipse cx="45" cy="20" rx="13" ry="18" fill="#ffb6e6" stroke="#ff69b4" stroke-width="2"/><circle cx="30" cy="20" r="8" fill="#ff69b4" stroke="#ffb6e6" stroke-width="2"/></svg>`,
+        hairpin: `<svg width="13%" height="13%" style="position:absolute;left:12%;top:22%;pointer-events:none;" viewBox="0 0 30 30"><ellipse cx="15" cy="15" rx="12" ry="8" fill="#fff6e6" stroke="#ffb6e6" stroke-width="2"/><ellipse cx="15" cy="15" rx="6" ry="4" fill="#ffb6e6"/><rect x="13" y="2" width="4" height="18" rx="2" fill="#ffb300"/></svg>`,
+        crown: `<svg width="22%" height="13%" style="position:absolute;left:39%;top:9%;pointer-events:none;" viewBox="0 0 40 30"><polygon points="5,30 20,5 35,30" fill="#ffe6a6" stroke="#ffb300" stroke-width="2"/><circle cx="20" cy="5" r="3" fill="#ffb300"/><circle cx="5" cy="30" r="2" fill="#ffb300"/><circle cx="35" cy="30" r="2" fill="#ffb300"/></svg>`,
+        earring: `<svg width="9%" height="14%" style="position:absolute;left:80%;top:72%;pointer-events:none;" viewBox="0 0 20 30"><ellipse cx="10" cy="20" rx="7" ry="8" fill="#ffe6a6" stroke="#ffb300" stroke-width="2"/><circle cx="10" cy="28" r="3" fill="#ffb300"/></svg>`,
+        necklace: `<svg width="22%" height="9%" style="position:absolute;left:39%;top:97%;pointer-events:none;" viewBox="0 0 40 20"><ellipse cx="20" cy="10" rx="18" ry="7" fill="none" stroke="#b6e6ff" stroke-width="3"/><circle cx="20" cy="10" r="4" fill="#ffb6e6"/></svg>`,
+        strap: `<svg width="22%" height="22%" style="position:absolute;left:62%;top:87%;pointer-events:none;" viewBox="0 0 40 40"><rect x="10" y="0" width="8" height="40" rx="4" fill="#b6e6ff"/><rect x="22" y="0" width="8" height="40" rx="4" fill="#b6e6ff"/></svg>`,
+        cape: `<svg width="60%" height="20%" style="position:absolute;left:20%;top:100%;pointer-events:none;" viewBox="0 0 120 80"><path d="M10,10 Q60,90 110,10 Q90,60 60,70 Q30,60 10,10" fill="#b6e6ff" stroke="#039be5" stroke-width="3"/></svg>`,
+        magic_hat: `<svg width="22%" height="22%" style="position:absolute;left:62%;top:8%;pointer-events:none;" viewBox="0 0 40 40"><ellipse cx="20" cy="30" rx="18" ry="8" fill="#b6e6ff" stroke="#039be5" stroke-width="2"/><rect x="8" y="5" width="24" height="25" rx="8" fill="#fff" stroke="#b6e6ff" stroke-width="2"/></svg>`,
+        mask: `<svg width="22%" height="9%" style="position:absolute;left:39%;top:72%;pointer-events:none;" viewBox="0 0 40 20"><rect x="5" y="5" width="30" height="10" rx="5" fill="#fff" stroke="#bbb" stroke-width="2"/><line x1="5" y1="10" x2="0" y2="15" stroke="#bbb" stroke-width="2"/><line x1="35" y1="10" x2="40" y2="15" stroke="#bbb" stroke-width="2"/></svg>`,
+        bell: `<svg width="9%" height="14%" style="position:absolute;left:46%;top:97%;pointer-events:none;" viewBox="0 0 20 30"><ellipse cx="10" cy="15" rx="8" ry="10" fill="#ffe6a6" stroke="#ffb300" stroke-width="2"/><rect x="7" y="22" width="6" height="4" rx="2" fill="#ffb300"/></svg>`,
+        flower: `<svg width="13%" height="13%" style="position:absolute;left:12%;top:30%;pointer-events:none;" viewBox="0 0 40 40"><circle cx="20" cy="20" r="8" fill="#fff176"/><ellipse cx="20" cy="8" rx="5" ry="8" fill="#b6e6ff"/><ellipse cx="32" cy="20" rx="5" ry="8" fill="#b6ffb6"/><ellipse cx="20" cy="32" rx="5" ry="8" fill="#ffb6e6"/><ellipse cx="8" cy="20" rx="5" ry="8" fill="#ffe6a6"/></svg>`,
+        eye_patch: `<svg width="13%" height="9%" style="position:absolute;left:62%;top:62%;pointer-events:none;" viewBox="0 0 30 20"><ellipse cx="15" cy="10" rx="12" ry="8" fill="#333" stroke="#888" stroke-width="2"/></svg>`
+      };
+      for(const type in petDeco) {
+        if(petDeco[type] && decoMap[type]) {
+          decoDiv.innerHTML += decoMap[type];
+        }
+      }
+    }
+    // 显示宠物
+    function showPet() {
+      const petImg = document.getElementById('petImg');
+      petImg.src = pets[currentPet].img;
+      petImg.alt = pets[currentPet].name;
+      petImg.style.objectFit = 'contain';
+      petImg.style.background = '#fff';
+      petImg.style.borderRadius = '50%';
+      petImg.style.boxShadow = '0 0 2vw #ffb6e6a0';
+      petImg.style.width = '40vw';
+      petImg.style.height = '40vw';
+      petImg.onload = function() {
+        // 自动去白边（适配移动端）
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = petImg.naturalWidth;
+        canvas.height = petImg.naturalHeight;
+        ctx.drawImage(petImg, 0, 0);
+        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        let minX = canvas.width, minY = canvas.height, maxX = 0, maxY = 0;
+        for(let y=0; y<canvas.height; y++){
+          for(let x=0; x<canvas.width; x++){
+            const i = (y*canvas.width + x)*4;
+            const r = imgData.data[i], g = imgData.data[i+1], b = imgData.data[i+2], a = imgData.data[i+3];
+            if(a>32 && !(r>240 && g>240 && b>240)){
+              if(x<minX) minX = x;
+              if(x>maxX) maxX = x;
+              if(y<minY) minY = y;
+              if(y>maxY) maxY = y;
+            }
+          }
+        }
+        if(maxX>minX && maxY>minY){
+          const w = maxX-minX+1, h = maxY-minY+1;
+          const cut = ctx.getImageData(minX, minY, w, h);
+          canvas.width = w; canvas.height = h;
+          ctx.putImageData(cut, 0, 0);
+          petImg.src = canvas.toDataURL();
+        }
+      };
+      updatePetStatus();
+      showPetDeco();
+      // 展示角色介绍到petDesc
+      let petDescDiv = document.getElementById('petDesc');
+      if (!petDescDiv) {
+        petDescDiv = document.createElement('div');
+        petDescDiv.id = 'petDesc';
+        petDescDiv.style.margin = '2vw 0 0 0';
+        petDescDiv.style.fontSize = '3.8vw';
+        petDescDiv.style.color = '#888';
+        petDescDiv.style.lineHeight = '1.5';
+        petDescDiv.style.maxWidth = '80vw';
+        petDescDiv.style.marginLeft = 'auto';
+        petDescDiv.style.marginRight = 'auto';
+        document.getElementById('petArea').appendChild(petDescDiv);
+      }
+      petDescDiv.innerHTML = `<b style='color:#ff69b4;font-size:4.2vw;'>${pets[currentPet].name}</b><br>${pets[currentPet].desc||''}`;
+      // 绑定点击和触摸生成自动泡泡（不影响菜单弹出）
+      petImg.addEventListener('click', function(e) {
+        if(document.getElementById('petMenu')) return; // 避免菜单已弹出时重复
+        showPetAutoBubble();
+      });
+      petImg.addEventListener('touchend', function(e) {
+        if(document.getElementById('petMenu')) return;
+        showPetAutoBubble();
+      });
+    }
+    // 更新宠物属性显示
+    function updatePetStatus() {
+      let moodStr = petStatus.mood >= 80 ? '开心' : petStatus.mood >= 50 ? '普通' : '不开心';
+      let hungerStr = petStatus.hunger >= 80 ? '饱饱' : petStatus.hunger >= 50 ? '有点饿' : '很饿';
+      let expMax = getLevelExp(petStatus.level);
+      document.getElementById('petStatus').innerHTML = `等级：<b>${petStatus.level}</b> | 经验：<b>${petStatus.exp}</b>/<b>${expMax}</b><br>心情：<b>${petStatus.mood}</b>（${moodStr}） | 饥饿：<b>${petStatus.hunger}</b>（${hungerStr}）`;
+    }
+    // 升级所需经验
+    function getLevelExp(level) {
+      return 30 + (level-1)*20;
+    }
+    // 增加经验
+    function addExp(val) {
+      petStatus.exp += val;
+      let up = false;
+      while(petStatus.exp >= getLevelExp(petStatus.level)) {
+        petStatus.exp -= getLevelExp(petStatus.level);
+        petStatus.level++;
+        up = true;
+      }
+      savePetStatus();
+      updatePetStatus();
+      if(up) showLevelUpAnim();
+    }
+    // 升级动画和提示
+    function showLevelUpAnim() {
+      let upDiv = document.createElement('div');
+      upDiv.style.position = 'fixed';
+      upDiv.style.left = '50%';
+      upDiv.style.top = '40%';
+      upDiv.style.transform = 'translate(-50%,-50%)';
+      upDiv.style.background = '#fff';
+      upDiv.style.borderRadius = '4vw';
+      upDiv.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      upDiv.style.padding = '6vw 8vw';
+      upDiv.style.zIndex = 9999;
+      upDiv.style.textAlign = 'center';
+      let rewardMsg = '';
+      // 升级奖励
+      if(petStatus.level===2) {
+        // 奖励可爱眼镜
+        let bag = getBag();
+        if(!bag['deco_glass']) {
+          bag['deco_glass'] = {name:'可爱眼镜', emoji:'👓', count:1};
+        } else {
+          bag['deco_glass'].count++;
+        }
+        saveBag(bag);
+        rewardMsg = '<div style="font-size:4vw;color:#43a047;">获得新装饰：可爱眼镜 👓</div>';
+      }
+      if(petStatus.level===3) {
+        // 奖励可爱围巾
+        let bag = getBag();
+        if(!bag['deco_scarf']) {
+          bag['deco_scarf'] = {name:'可爱围巾', emoji:'🧣', count:1};
+        } else {
+          bag['deco_scarf'].count++;
+        }
+        saveBag(bag);
+        rewardMsg = '<div style="font-size:4vw;color:#43a047;">获得新装饰：可爱围巾 🧣</div>';
+      }
+      if(petStatus.level===4) {
+        rewardMsg = '<div style="font-size:4vw;color:#43a047;">新表情解锁：ʕ•ᴥ•ʔ</div>';
+      }
+      if(petStatus.level===5) {
+        rewardMsg = '<div style="font-size:4vw;color:#ffb300;">新区域解锁：神秘乐园！</div>';
+      }
+      upDiv.innerHTML = `<div style='font-size:8vw;color:#ffb300;margin-bottom:2vw;'>升级啦！</div><div style='font-size:5vw;color:#ff69b4;margin-bottom:2vw;'>宠物升到Lv.${petStatus.level}！</div>${rewardMsg}<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='this.parentNode.remove()'>确定</button>`;
+      document.body.appendChild(upDiv);
+    }
+    function choosePet() {
+      currentPet = (currentPet+1)%pets.length;
+      showPet();
+      // 保存当前宠物索引到 localStorage
+      localStorage.setItem('cute_current_pet', currentPet);
+      if (typeof getMyFriendCode === 'function' && typeof getFriends === 'function' && typeof saveFriends === 'function') {
+        let myCode = getMyFriendCode();
+        let friends = getFriends();
+        if (myCode && friends) {
+          let idx = friends.findIndex(f => f.code === myCode);
+          if (idx >= 0) {
+            friends[idx].petImg = pets[currentPet].img;
+            saveFriends(friends);
+            if (typeof renderFriendList === 'function') renderFriendList(friends);
+          }
+        }
+      }
+    }
+    // 乐园探索（可扩展）
+    function explorePark() {
+      // 弹出乐园地图
+      let mapDiv = document.createElement('div');
+      mapDiv.id = 'parkMap';
+      mapDiv.style.position = 'fixed';
+      mapDiv.style.left = '50%';
+      mapDiv.style.top = '50%';
+      mapDiv.style.transform = 'translate(-50%,-50%)';
+      mapDiv.style.background = '#fff';
+      mapDiv.style.borderRadius = '4vw';
+      mapDiv.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      mapDiv.style.padding = '4vw 2vw 2vw 2vw';
+      mapDiv.style.zIndex = 9999;
+      mapDiv.style.textAlign = 'center';
+      mapDiv.style.width = '90vw';
+      mapDiv.style.maxWidth = '420px';
+      mapDiv.innerHTML = `
+        <div style='font-size:6vw;margin-bottom:2vw;color:#4fc3f7;'>乐园地图</div>
+        <div style='display:flex;justify-content:space-around;align-items:center;'>
+          <div onclick='enterParkArea("garden")' style='flex:1;cursor:pointer;'>
+            <div style='width:18vw;height:18vw;background:linear-gradient(135deg,#b6ffb6,#fff6e6);border-radius:50%;margin:auto;box-shadow:0 0 1vw #b6ffb6;'>🌸</div>
+            <div style='font-size:4vw;color:#43a047;'>花园</div>
+          </div>
+          <div onclick='enterParkArea("playground")' style='flex:1;cursor:pointer;'>
+            <div style='width:18vw;height:18vw;background:linear-gradient(135deg,#ffe6a6,#fff6e6);border-radius:50%;margin:auto;box-shadow:0 0 1vw #ffe6a6;'>🎠</div>
+            <div style='font-size:4vw;color:#ffb300;'>游乐场</div>
+          </div>
+          <div onclick='enterParkArea("pond")' style='flex:1;cursor:pointer;'>
+            <div style='width:18vw;height:18vw;background:linear-gradient(135deg,#b6e6ff,#fff6e6);border-radius:50%;margin:auto;box-shadow:0 0 1vw #b6e6ff;'>🐟</div>
+            <div style='font-size:4vw;color:#039be5;'>池塘</div>
+          </div>
++          <div onclick='enterParkArea("mystery")' style='flex:1;cursor:pointer;${petStatus.level<5?'opacity:0.3;pointer-events:none;':''}'>
++            <div style='width:18vw;height:18vw;background:linear-gradient(135deg,#d1b3ff,#fff6e6);border-radius:50%;margin:auto;box-shadow:0 0 1vw #d1b3ff;'>🦄</div>
++            <div style='font-size:4vw;color:#8e24aa;'>神秘乐园${petStatus.level<5?'(Lv.5解锁)':''}</div>
++          </div>
+        </div>
+        <button class='cute-btn' style='margin-top:4vw;font-size:4vw;background:#eee;color:#4fc3f7;' onclick='closeParkMap()'>关闭</button>
+      `;
+      document.body.appendChild(mapDiv);
+    }
+    // 关闭乐园地图
+    function closeParkMap() {
+      let mapDiv = document.getElementById('parkMap');
+      if(mapDiv) mapDiv.remove();
+    }
+    // 进入乐园区域
+    function enterParkArea(area) {
+      closeParkMap();
+      if(area==="garden") return playGardenGame();
+      if(area==="playground") return playPlaygroundGame();
+      if(area==="pond") return playPondGame();
+      if(area==="mystery") return playMysteryGame();
+    }
+    // 花园：概率收集蜜蜂，12朵花，最多8次点击
+    function playGardenGame() {
+      let div = document.createElement('div');
+      div.id = 'gardenGameDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6ffb6';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let bees = 0, goal = 7, total = 12, maxTry = 8, used = 0;
+      let html = `<div style='font-size:4vw;color:#43a047;margin-bottom:1vw;' id='gardenTop'>已收集: ${bees}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}</div>`;
+      html += `<div style='font-size:6vw;color:#43a047;margin-bottom:2vw;'>花园采蜜</div><div id='gardenTip' style='font-size:4vw;color:#888;margin-bottom:2vw;'>点击花朵有概率收集蜜蜂</div><div id='gardenFlowers' style='display:flex;flex-wrap:wrap;justify-content:center;gap:2vw;'></div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#43a047;margin-top:2vw;' onclick='closeGardenGame()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      let flowerDiv = div.querySelector('#gardenFlowers');
+      let flowers = [];
+      for(let i=0;i<total;i++) {
+        let f = document.createElement('span');
+        f.innerHTML = '🌸';
+        f.style.fontSize = '8vw';
+        f.style.cursor = 'pointer';
+        f.onclick = function(){
+          if(f.dataset.done==='1'||used>=maxTry||bees>=goal) return;
+          used++;
+          if(Math.random()<0.55) { // 55%概率收集到
+            f.innerHTML = '🐝';
+            bees++;
+            f.dataset.done = '1';
+          } else {
+            f.innerHTML = '❌';
+            f.dataset.done = '1';
+          }
+          div.querySelector('#gardenTop').innerText = `已收集: ${bees}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}`;
+          if(bees>=goal) {
+            setTimeout(()=>{
+              let reward = 10+Math.floor(Math.random()*6);
+              addCoin(reward);
+              showRewardAnim(`采蜜成功！+${reward}厘普币`);
+              closeGardenGame();
+            }, 400);
+          } else if(used>=maxTry) {
+            setTimeout(()=>{
+              showRewardAnim('采蜜失败，明天再来吧！');
+              closeGardenGame();
+            }, 400);
+          }
+        };
+        flowers.push(f);
+        flowerDiv.appendChild(f);
+      }
+    }
+    function closeGardenGame() {
+      let div = document.getElementById('gardenGameDiv');
+      if(div) div.remove();
+    }
+    // 游乐场：概率抓气球，8个气球，最多6次点击
+    function playPlaygroundGame() {
+      let div = document.createElement('div');
+      div.id = 'playgroundGameDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let caught = 0, goal = 4, total = 8, maxTry = 6, used = 0;
+      let html = `<div style='font-size:4vw;color:#ffb300;margin-bottom:1vw;' id='playgroundTop'>已收集: ${caught}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}</div>`;
+      html += `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>游乐场抓气球</div><div id='playgroundTip' style='font-size:4vw;color:#888;margin-bottom:2vw;'>点击气球有概率抓到</div><div id='playgroundBalloons' style='display:flex;flex-wrap:wrap;justify-content:center;gap:2vw;'></div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closePlaygroundGame()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      let balloonDiv = div.querySelector('#playgroundBalloons');
+      let balloons = [];
+      for(let i=0;i<total;i++) {
+        let b = document.createElement('span');
+        b.innerHTML = '🎈';
+        b.style.fontSize = '8vw';
+        b.style.cursor = 'pointer';
+        b.ontouchstart = b.onclick = function(){
+          if(b.dataset.done==='1'||used>=maxTry||caught>=goal) return;
+          used++;
+          if(Math.random()<0.6) { // 60%概率抓到
+            b.innerHTML = '🎉';
+            caught++;
+            b.dataset.done = '1';
+          } else {
+            b.innerHTML = '❌';
+            b.dataset.done = '1';
+          }
+          div.querySelector('#playgroundTop').innerText = `已收集: ${caught}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}`;
+          if(caught>=goal) {
+            setTimeout(()=>{
+              let reward = 12+Math.floor(Math.random()*6);
+              addCoin(reward);
+              showRewardAnim(`抓气球成功！+${reward}厘普币`);
+              closePlaygroundGame();
+            }, 400);
+          } else if(used>=maxTry) {
+            setTimeout(()=>{
+              showRewardAnim('抓气球失败，明天再来吧！');
+              closePlaygroundGame();
+            }, 400);
+          }
+        };
+        balloons.push(b);
+        balloonDiv.appendChild(b);
+      }
+    }
+    function closePlaygroundGame() {
+      let div = document.getElementById('playgroundGameDiv');
+      if(div) div.remove();
+    }
+    // 池塘：概率钓鱼，8条鱼，最多6次点击
+    function playPondGame() {
+      let div = document.createElement('div');
+      div.id = 'pondGameDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ff';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let fish = 0, goal = 4, total = 8, maxTry = 6, used = 0;
+      let html = `<div style='font-size:4vw;color:#039be5;margin-bottom:1vw;' id='pondTop'>已收集: ${fish}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}</div>`;
+      html += `<div style='font-size:6vw;color:#039be5;margin-bottom:2vw;'>池塘钓鱼</div><div id='pondTip' style='font-size:4vw;color:#888;margin-bottom:2vw;'>点击鱼儿有概率钓到</div><div id='pondFish' style='display:flex;flex-wrap:wrap;justify-content:center;gap:2vw;'></div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#039be5;margin-top:2vw;' onclick='closePondGame()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      let fishDiv = div.querySelector('#pondFish');
+      let fishArr = [];
+      for(let i=0;i<total;i++) {
+        let f = document.createElement('span');
+        f.innerHTML = '🐟';
+        f.style.fontSize = '8vw';
+        f.style.cursor = 'pointer';
+        f.onclick = function(){
+          if(f.dataset.done==='1'||used>=maxTry||fish>=goal) return;
+          used++;
+          if(Math.random()<0.55) { // 55%概率钓到
+            f.innerHTML = '🎣';
+            fish++;
+            f.dataset.done = '1';
+          } else {
+            f.innerHTML = '❌';
+            f.dataset.done = '1';
+          }
+          div.querySelector('#pondTop').innerText = `已收集: ${fish}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}`;
+          if(fish>=goal) {
+            setTimeout(()=>{
+              let reward = 11+Math.floor(Math.random()*5);
+              addCoin(reward);
+              showRewardAnim(`钓鱼成功！+${reward}厘普币`);
+              closePondGame();
+            }, 400);
+          } else if(used>=maxTry) {
+            setTimeout(()=>{
+              showRewardAnim('钓鱼失败，明天再来吧！');
+              closePondGame();
+            }, 400);
+          }
+        };
+        fishArr.push(f);
+        fishDiv.appendChild(f);
+      }
+    }
+    function closePondGame() {
+      let div = document.getElementById('pondGameDiv');
+      if(div) div.remove();
+    }
+    // 神秘乐园：概率收集星星，10颗星，最多10次点击
+    function playMysteryGame() {
+      let div = document.createElement('div');
+      div.id = 'mysteryGameDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #d1b3ff';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let stars = 0, goal = 6, total = 10, maxTry = 10, used = 0;
+      let html = `<div style='font-size:4vw;color:#8e24aa;margin-bottom:1vw;' id='mysteryTop'>已收集: ${stars}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}</div>`;
+      html += `<div style='font-size:6vw;color:#8e24aa;margin-bottom:2vw;'>神秘乐园收集星星</div><div id='mysteryTip' style='font-size:4vw;color:#888;margin-bottom:2vw;'>点击星星有概率收集到</div><div id='mysteryStars' style='display:flex;flex-wrap:wrap;justify-content:center;gap:2vw;'></div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#8e24aa;margin-top:2vw;' onclick='closeMysteryGame()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      let starDiv = div.querySelector('#mysteryStars');
+      let starsArr = [];
+      for(let i=0;i<total;i++) {
+        let s = document.createElement('span');
+        s.innerHTML = '⭐';
+        s.style.fontSize = '8vw';
+        s.style.cursor = 'pointer';
+        s.onclick = function(){
+          if(s.dataset.done==='1'||used>=maxTry||stars>=goal) return;
+          used++;
+          if(Math.random()<0.6) { // 60%概率收集到
+            s.innerHTML = '✨';
+            stars++;
+            s.dataset.done = '1';
+          } else {
+            s.innerHTML = '❌';
+            s.dataset.done = '1';
+          }
+          div.querySelector('#mysteryTop').innerText = `已收集: ${stars}/${goal} | 剩余次数: ${maxTry-used}/${maxTry}`;
+          if(stars>=goal) {
+            setTimeout(()=>{
+              let reward = 18+Math.floor(Math.random()*8);
+              addCoin(reward);
+              showRewardAnim(`收集星星成功！+${reward}厘普币`);
+              closeMysteryGame();
+            }, 400);
+          } else if(used>=maxTry) {
+            setTimeout(()=>{
+              showRewardAnim('收集失败，明天再来吧！');
+              closeMysteryGame();
+            }, 400);
+          }
+        };
+        starsArr.push(s);
+        starDiv.appendChild(s);
+      }
+    }
+    function closeMysteryGame() {
+      let div = document.getElementById('mysteryGameDiv');
+      if(div) div.remove();
+    }
+    // 小游戏入口（示例：抓娃娃）
+    function playMiniGame() {
+      // 小游戏选择菜单
+      let menu = document.createElement('div');
+      menu.id = 'miniGameMenu';
+      menu.style.position = 'fixed';
+      menu.style.left = '50%';
+      menu.style.top = '50%';
+      menu.style.transform = 'translate(-50%,-50%)';
+      menu.style.background = '#fff';
+      menu.style.borderRadius = '4vw';
+      menu.style.boxShadow = '0 0 2vw #ffb6e6a0';
+      menu.style.padding = '5vw 6vw';
+      menu.style.zIndex = 9999;
+      menu.style.textAlign = 'center';
+      menu.innerHTML = `
+        <div style='font-size:6vw;margin-bottom:3vw;color:#ff69b4;'>小游戏</div>
+        <button class='cute-btn' style='font-size:4vw;' onclick='startClawMachine()'>抓娃娃机</button><br>
+        <button class='cute-btn' style='font-size:4vw;margin-top:2vw;' onclick='startJumpGame()'>跳跳乐</button><br>
+        <button class='cute-btn' style='font-size:4vw;margin-top:2vw;' onclick='startPuzzleGame()'>拼图</button><br>
+        <button class='cute-btn' style='font-size:4vw;background:#eee;color:#ff69b4;margin-top:2vw;' onclick='closeMiniGameMenu()'>关闭</button>
+      `;
+      document.body.appendChild(menu);
+    }
+    function closeMiniGameMenu() {
+      let menu = document.getElementById('miniGameMenu');
+      if(menu) menu.remove();
+    }
+    // 抓娃娃机小游戏
+    function startClawMachine() {
+      if(!checkMiniGameLimit('claw')) return;
+      closeMiniGameMenu();
+      // 弹出canvas游戏界面
+      let gameDiv = document.createElement('div');
+      gameDiv.id = 'clawGameDiv';
+      gameDiv.style.position = 'fixed';
+      gameDiv.style.left = '50%';
+      gameDiv.style.top = '50%';
+      gameDiv.style.transform = 'translate(-50%,-50%)';
+      gameDiv.style.background = '#fff';
+      gameDiv.style.borderRadius = '4vw';
+      gameDiv.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      gameDiv.style.padding = '2vw';
+      gameDiv.style.zIndex = 9999;
+      gameDiv.style.textAlign = 'center';
+      gameDiv.innerHTML = `
+        <div id='clawTimeBar' style='width:90%;height:2vw;background:#ffe6a6;border-radius:1vw;margin:1vw auto 2vw auto;position:relative;overflow:hidden;'>
+          <div id='clawTimeBarInner' style='height:100%;width:100%;background:linear-gradient(90deg,#ffb300,#ffe6a6);border-radius:1vw;transition:width 0.2s;'></div>
+          <span id='clawTimeText' style='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2vw;color:#ffb300;font-weight:bold;'></span>
+        </div>
+        <div style='font-size:5vw;color:#ff69b4;margin-bottom:2vw;'>抓娃娃机</div>
+        <canvas id='clawCanvas' width='320' height='420' style='width:80vw;max-width:320px;height:60vw;max-height:420px;background:#e3f2fd;border-radius:2vw;box-shadow:0 0 1vw #b6e6ff;'></canvas><br>
+        <button class='cute-btn' style='font-size:4vw;margin-top:2vw;' id='clawStartBtn' onclick='clawStart()'>开始</button>
+        <button class='cute-btn' style='font-size:4vw;background:#eee;color:#039be5;margin-top:2vw;' onclick='closeClawGame()'>返回</button>
+      `;
+      document.body.appendChild(gameDiv);
+      initClawGame();
+      clawTimeLeft = 30; // 秒
+      updateClawTimeBar();
+      if(clawTimer) clearInterval(clawTimer);
+      clawTimer = setInterval(()=>{
+        clawTimeLeft--;
+        updateClawTimeBar();
+        if(clawTimeLeft<=0) {
+          clearInterval(clawTimer);
+          clawTimer=null;
+          setTimeout(()=>{showClawGameOver();}, 300);
+        }
+      },1000);
+    }
+    function updateClawTimeBar() {
+      let bar = document.getElementById('clawTimeBarInner');
+      let txt = document.getElementById('clawTimeText');
+      if(bar) bar.style.width = (100*clawTimeLeft/30)+'%';
+      if(txt) txt.innerText = clawTimeLeft+'s';
+    }
+    function showClawGameOver() {
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '40%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '6vw 8vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>时间到！</div><div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>本轮抓娃娃机已结束</div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closeClawGame();this.parentNode.remove()'>确定</button>`;
+      document.body.appendChild(div);
+    }
+    // 关闭时清理定时器
+    function closeClawGame() {
+      let gameDiv = document.getElementById('clawGameDiv');
+      if(gameDiv) gameDiv.remove();
+      if(clawTimer) { clearInterval(clawTimer); clawTimer=null; }
+    }
+    // 抓娃娃机游戏逻辑
+    let clawGame = null;
+    function initClawGame() {
+      const canvas = document.getElementById('clawCanvas');
+      const ctx = canvas.getContext('2d');
+      // 娃娃数据
+      const dolls = [
+        {x:60, y:340, color:'#ffb6e6', emoji:'🐻', size:32},
+        {x:160, y:370, color:'#ffe6a6', emoji:'🐱', size:24},
+        {x:240, y:350, color:'#b6e6ff', emoji:'🐰', size:20},
+        {x:110, y:390, color:'#b6ffb6', emoji:'🦄', size:36},
+        {x:210, y:400, color:'#ffd6e6', emoji:'🧸', size:28},
+        {x:80, y:380, color:'#ffd6a6', emoji:'🦊', size:22},
+        {x:200, y:320, color:'#b6ffd6', emoji:'🐸', size:30},
+        {x:120, y:360, color:'#e6b6ff', emoji:'🐧', size:18},
+        {x:260, y:390, color:'#ffb6b6', emoji:'🐼', size:34},
+        {x:180, y:410, color:'#b6e6ff', emoji:'🦉', size:26},
+        {x:60, y:400, color:'#ffe6ff', emoji:'🦄', size:40},
+        {x:250, y:320, color:'#e6ffb6', emoji:'🐤', size:16},
+        {x:140, y:330, color:'#b6ffd6', emoji:'🐨', size:25},
+        {x:220, y:370, color:'#ffd6b6', emoji:'🦁', size:38}
+      ];
+      clawGame = {
+        running: false,
+        clawX: 160,
+        clawY: 0,
+        clawDir: 1,
+        clawSpeed: 2.5,
+        drop: false,
+        dolls: dolls,
+        caught: null
+      };
+      drawClawGame();
+    }
+    function drawClawGame() {
+      const canvas = document.getElementById('clawCanvas');
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // 娃娃
+      for(let d of clawGame.dolls) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(d.x, d.y, d.size, 0, Math.PI*2);
+        ctx.fillStyle = d.color;
+        ctx.shadowColor = d.color;
+        ctx.shadowBlur = 10;
+        ctx.fill();
+        ctx.font = `${d.size}px serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.globalAlpha = 0.95;
+        ctx.fillText(d.emoji, d.x, d.y);
+        ctx.restore();
+      }
+      // 爪子
+      ctx.save();
+      ctx.strokeStyle = '#888';
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(clawGame.clawX, 0);
+      ctx.lineTo(clawGame.clawX, clawGame.clawY+30);
+      ctx.stroke();
+      // 爪子头
+      ctx.beginPath();
+      ctx.arc(clawGame.clawX, clawGame.clawY+30, 18, Math.PI, 2*Math.PI);
+      ctx.strokeStyle = '#ffb6e6';
+      ctx.lineWidth = 4;
+      ctx.stroke();
+      ctx.restore();
+      // 爪子张开/闭合
+      ctx.save();
+      ctx.translate(clawGame.clawX, clawGame.clawY+30);
+      ctx.rotate(-0.3);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(-18,18); ctx.strokeStyle='#888'; ctx.lineWidth=4; ctx.stroke();
+      ctx.rotate(0.6);
+      ctx.beginPath(); ctx.moveTo(0,0); ctx.lineTo(18,18); ctx.stroke();
+      ctx.restore();
+    }
+    // 游戏主循环
+    function clawGameLoop() {
+      if(!clawGame || !clawGame.running) return;
+      // 爪子左右移动
+      if(!clawGame.drop) {
+        clawGame.clawX += clawGame.clawDir * clawGame.clawSpeed;
+        if(clawGame.clawX > 280) { clawGame.clawX = 280; clawGame.clawDir = -1; }
+        if(clawGame.clawX < 40) { clawGame.clawX = 40; clawGame.clawDir = 1; }
+      } else {
+        // 爪子下落
+        clawGame.clawY += 6;
+        if(clawGame.clawY > 320) {
+          // 检查是否抓到娃娃
+          let caught = null;
+          for(let d of clawGame.dolls) {
+            let dx = d.x - clawGame.clawX;
+            let dy = d.y - (clawGame.clawY+30);
+            if(Math.sqrt(dx*dx+dy*dy)<32) { caught = d; break; }
+          }
+          clawGame.caught = caught;
+          clawGame.running = false;
+          setTimeout(()=>{ showClawResult(); }, 600);
+        }
+      }
+      drawClawGame();
+      if(clawGame.running) requestAnimationFrame(clawGameLoop);
+    }
+    // 点击开始
+    function clawStart() {
+      if(!clawGame) return;
+      clawGame.running = true;
+      clawGame.clawX = 160;
+      clawGame.clawY = 0;
+      clawGame.clawDir = 1;
+      clawGame.drop = false;
+      clawGame.caught = null;
+      drawClawGame();
+      // 按钮变为"抓取"
+      let btn = document.getElementById('clawStartBtn');
+      btn.innerText = '抓取';
+      btn.onclick = clawDrop;
+      requestAnimationFrame(clawGameLoop);
+    }
+    // 点击抓取
+    function clawDrop() {
+      if(!clawGame) return;
+      clawGame.drop = true;
+      // 禁用按钮
+      let btn = document.getElementById('clawStartBtn');
+      btn.disabled = true;
+    }
+    // 结果弹窗
+    function showClawResult() {
+      let btn = document.getElementById('clawStartBtn');
+      btn.innerText = '再来一次';
+      btn.disabled = false;
+      btn.onclick = clawStart;
+      let msg = '';
+      if(clawGame.caught) {
+        msg = `恭喜你抓到了${clawGame.caught.emoji}！获得一个可爱娃娃！`;
+        // 加入背包
+        addToBag({
+          key: 'doll_'+clawGame.caught.emoji,
+          name: '娃娃',
+          emoji: clawGame.caught.emoji
+        });
+        addExp(12);
+        savePetStatus();
+        let coinReward = getDollCoin((clawGame.caught.size*2));
+        addCoin(coinReward);
+        showCoinChange(coinReward);
+        msg += ` <span style='color:#ffb300;font-weight:bold;'>+${coinReward}厘普币</span>`;
+        // 任务计数
+        let task = getTaskData();
+        let today = new Date().toISOString().slice(0,10);
+        if(task.date===today) {
+          task.claw = Math.min(task.clawGoal, (task.claw||0)+1);
+          saveTaskData(task);
+        }
+        incMiniGameLimit('claw');
+      } else {
+        msg = '没抓到娃娃，再试一次吧！';
+      }
+      // 弹窗
+      let resultDiv = document.createElement('div');
+      resultDiv.style.position = 'fixed';
+      resultDiv.style.left = '50%';
+      resultDiv.style.top = '30%';
+      resultDiv.style.transform = 'translate(-50%,-50%)';
+      resultDiv.style.background = '#fff';
+      resultDiv.style.borderRadius = '3vw';
+      resultDiv.style.boxShadow = '0 0 2vw #ffb6e6a0';
+      resultDiv.style.padding = '4vw 6vw';
+      resultDiv.style.zIndex = 9999;
+      resultDiv.style.textAlign = 'center';
+      resultDiv.innerHTML = `<div style='font-size:7vw;margin-bottom:2vw;'>${clawGame.caught?clawGame.caught.emoji:'😢'}</div><div style='font-size:4vw;color:#ff69b4;margin-bottom:2vw;'>${msg}</div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ff69b4;' onclick='this.parentNode.remove()'>关闭</button>`;
+      document.body.appendChild(resultDiv);
+    }
+    // 背包系统（可扩展）
+    function openBag() {
+      // 读取背包数据
+      let bag = getBag();
+      // 翻页相关变量
+      let bagKeys = Object.keys(bag);
+      let itemsPerPage = 8; // 每页显示8个
+      let totalPages = Math.max(1, Math.ceil(bagKeys.length / itemsPerPage));
+      // 当前页码（从1开始），用window全局变量存储
+      window.bagPage = window.bagPage || 1;
+      if(window.bagPage > totalPages) window.bagPage = totalPages;
+      let bagPage = window.bagPage;
+      let startIdx = (window.bagPage - 1) * itemsPerPage;
+      let endIdx = startIdx + itemsPerPage;
+      let showKeys = bagKeys.slice(startIdx, endIdx);
+      // 背包弹窗
+      let bagDiv = document.createElement('div');
+      bagDiv.id = 'bagDiv';
+      bagDiv.style.position = 'fixed';
+      bagDiv.style.left = '50%';
+      bagDiv.style.top = '50%';
+      bagDiv.style.transform = 'translate(-50%,-50%)';
+      bagDiv.style.background = '#fff';
+      bagDiv.style.borderRadius = '4vw';
+      bagDiv.style.boxShadow = '0 0 2vw #ffb6e6a0';
+      bagDiv.style.padding = '5vw 6vw';
+      bagDiv.style.zIndex = 9999;
+      bagDiv.style.textAlign = 'center';
+      bagDiv.style.width = '80vw';
+      bagDiv.style.maxWidth = '340px';
+      let bagHtml = `<div style='font-size:6vw;margin-bottom:3vw;color:#ff69b4;'>背包</div>`;
+      if(Object.keys(bag).length===0) {
+        bagHtml += `<div style='font-size:4vw;color:#aaa;margin-bottom:3vw;'>背包空空如也，快去抓娃娃吧！</div>`;
+      } else {
+        bagHtml += `<div style='display:flex;flex-wrap:wrap;justify-content:center;'>`;
+        for(let key of showKeys) {
+          let item = bag[key];
+          bagHtml += `<div style='margin:2vw 2vw 4vw 2vw;text-align:center;'>
+            <div style='font-size:8vw;'>${item.emoji?item.emoji:'🎩'}</div>
+            <div style='font-size:3.5vw;color:#ff69b4;'>${item.name}</div>
+            <div style='font-size:3vw;color:#888;'>x${item.count}</div>`;
+          // 装饰物品显示装扮按钮（自动支持所有shopDecos）
+          if(key.startsWith('deco_')) {
+            let type = key.replace('deco_','');
+            bagHtml += `<div><button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;margin-top:1vw;' onclick='wearDeco("${type}")'>${petDeco[type]?"移除":"装扮"}</button></div>`;
+          }
+          // 食物物品显示喂食按钮
+          if(key.startsWith('food_')) {
+            bagHtml += `<div><button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;margin-top:1vw;' onclick='feedPetWithFood("${key}")'>喂食</button></div>`;
+          }
+          bagHtml += `</div>`;
+        }
+        bagHtml += `</div>`;
+        bagHtml += `
+          <div style="margin:2vw 0;">
+            <button class="cute-btn" style="font-size:3vw;padding:1vw 3vw;margin-right:2vw;" onclick="window.bagPage=Math.max(1,window.bagPage-1);closeBag();openBag();">上一页</button>
+            <span style="font-size:3vw;">${window.bagPage} / ${totalPages}</span>
+            <button class="cute-btn" style="font-size:3vw;padding:1vw 3vw;margin-left:2vw;" onclick="window.bagPage=Math.min(${totalPages},window.bagPage+1);closeBag();openBag();">下一页</button>
+          </div>
+        `;
+      }
+      bagHtml += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ff69b4;' onclick='closeBag()'>关闭</button>`;
+      bagDiv.innerHTML = bagHtml;
+      document.body.appendChild(bagDiv);
+    }
+    function closeBag() {
+      let bagDiv = document.getElementById('bagDiv');
+      if(bagDiv) bagDiv.remove();
+    }
+    // 装扮/移除装饰
+    function wearDeco(type) {
+      if(petDeco[type]) {
+        delete petDeco[type];
+      } else {
+        petDeco[type] = true;
+      }
+      savePetDeco();
+      showPetDeco();
+      closeBag();
+      openBag(); // 刷新背包界面
+    }
+    // 背包数据结构与存储
+    function getBag() {
+      let bag = {};
+      try {
+        bag = JSON.parse(localStorage.getItem('cute_bag')||'{}');
+      } catch(e) {}
+      return bag;
+    }
+    function saveBag(bag) {
+      localStorage.setItem('cute_bag', JSON.stringify(bag));
+    }
+    // 添加物品到背包
+    function addToBag(item) {
+      let bag = getBag();
+      if(!bag[item.key]) {
+        bag[item.key] = {name:item.name, emoji:item.emoji, count:1};
+      } else {
+        bag[item.key].count++;
+      }
+      saveBag(bag);
+    }
+    // 首次进入赠送一顶帽子
+    (function(){
+      let bag = getBag();
+      if(!bag['deco_hat']) {
+        bag['deco_hat'] = {name:'可爱帽子', emoji:'🎩', count:1};
+        saveBag(bag);
+      }
+      // 首次进入赠送一条围巾
+      if(!bag['deco_scarf']) {
+        bag['deco_scarf'] = {name:'可爱围巾', emoji:'🧣', count:1};
+        saveBag(bag);
+      }
+    })();
+    // 宠物互动菜单
+    function showPetMenu(e) {
+      e.preventDefault && e.preventDefault();
+      // 移动端弹窗简单实现
+      let menu = document.createElement('div');
+      menu.style.position = 'fixed';
+      menu.style.left = '50%';
+      menu.style.top = '50%';
+      menu.style.transform = 'translate(-50%,-50%)';
+      menu.style.background = '#fff';
+      menu.style.borderRadius = '3vw';
+      menu.style.boxShadow = '0 0 2vw #ffb6e6a0';
+      menu.style.padding = '5vw 6vw';
+      menu.style.zIndex = 9999;
+      menu.style.textAlign = 'center';
+      menu.innerHTML = `
+        <div style='font-size:6vw;margin-bottom:3vw;'>和宠物互动</div>
+        <button class='cute-btn' style='font-size:4vw;' onclick='petTouch(this)'>抚摸</button><br>
+        <button class='cute-btn' style='font-size:4vw;' onclick='petFeed(this)'>喂食</button><br>
+        <button class='cute-btn' style='font-size:4vw;' onclick='petPlay(this)'>逗乐</button><br>
+        <button class='cute-btn' style='font-size:4vw;background:#eee;color:#ff69b4;' onclick='closePetMenu(this)'>关闭</button>
+      `;
+      menu.id = 'petMenu';
+      document.body.appendChild(menu);
+    }
+    // 关闭互动菜单
+    function closePetMenu(btn) {
+      let menu = document.getElementById('petMenu');
+      if(menu) menu.remove();
+    }
+    // 宠物抚摸和逗乐回复
+    const petTouchReplies = [
+      '再摸我就要发疯啦！不过很舒服，谢谢你~', // 暹罗厘普
+      '摸摸就能躺得更久了~', // 比格多栋
+      '谢谢你的抚摸，感觉很温暖。', // 兔子秀珍
+      '摸我？也许会好一点吧。', // 张田中
+      '摸摸摸！我最喜欢被摸头啦！' // 鹈鹕小河
+    ];
+    const petPlayReplies = [
+      '你逗我？我可是最会搞事的！不过好开心~', // 暹罗厘普
+      '逗我？让我再懒一会儿~', // 比格多栋
+      '谢谢你陪我玩，感觉很幸福。', // 兔子秀珍
+      '玩耍？偶尔也可以试试。', // 张田中
+      '哈哈哈！再来一次！太有趣了！' // 鹈鹕小河
+    ];
+    // 宠物互动回复配置
+    const petFoodReplies = [
+      // 暹罗厘普
+      {
+        food_biscuit: '饼干？我更喜欢冒险！不过谢谢你~',
+        food_fish: '小鱼干！最爱！你太懂我啦！',
+        food_carrot: '胡萝卜？我不是兔子啦~',
+        food_cake: '甜食也不错，开心！',
+        food_berry: '浆果果冻，好吃！',
+        food_milk: '牛奶配猫最配啦，喵~',
+        food_egg: '蛋白质补充，能量满满！',
+        food_sandwich: '三明治？有肉吗？',
+        food_burger: '汉堡！大口吃肉最棒了！',
+        food_icecream: '冰冰凉凉，夏天快乐！',
+        food_sushi: '寿司？有鱼就行！',
+        food_corn: '玉米？偶尔换换口味也不错。',
+        food_grape: '葡萄甜甜的，谢谢你~'
+      },
+      // 比格多栋
+      {
+        food_biscuit: '饼干？能量补充，继续躺平~',
+        food_fish: '鱼？还不错，但我更想睡觉。',
+        food_carrot: '胡萝卜？我不是兔子！',
+        food_cake: '蛋糕卷？甜甜的，懒得动了~',
+        food_berry: '果冻？软软的，适合摆烂。',
+        food_milk: '牛奶喝了就想睡觉。',
+        food_egg: '煎蛋？还行，能量+1。',
+        food_sandwich: '三明治？填饱肚子就好。',
+        food_burger: '汉堡？吃完继续躺。',
+        food_icecream: '冰淇淋？太凉了，适合发呆。',
+        food_sushi: '寿司？懒得夹，直接吃。',
+        food_corn: '玉米？嚼着嚼着就睡着了。',
+        food_grape: '葡萄？甜甜的，懒洋洋~'
+      },
+      // 兔子秀珍
+      {
+        food_biscuit: '饼干？谢谢你，味道还不错。',
+        food_fish: '鱼？其实我更喜欢蔬菜。',
+        food_carrot: '胡萝卜！最喜欢了！',
+        food_cake: '蛋糕卷？偶尔吃点甜食也好。',
+        food_berry: '浆果果冻，好吃又可爱~',
+        food_milk: '牛奶？温温的最好。',
+        food_egg: '煎蛋？营养均衡很重要。',
+        food_sandwich: '三明治？里面有蔬菜吗？',
+        food_burger: '汉堡？有点油腻，但谢谢你~',
+        food_icecream: '冰淇淋？小心肚子着凉哦。',
+        food_sushi: '寿司？偶尔尝尝新鲜。',
+        food_corn: '玉米！脆脆甜甜的最棒了！',
+        food_grape: '葡萄？酸酸甜甜很喜欢~'
+      },
+      // 张田中
+      {
+        food_biscuit: '饼干？人生好难，吃点也行。',
+        food_fish: '鱼？胡萝卜才是本命。',
+        food_carrot: '胡萝卜！唯一的快乐源泉。',
+        food_cake: '蛋糕卷？甜食能治愈一切丧。',
+        food_berry: '果冻？软软的，像我的心情。',
+        food_milk: '牛奶？喝了继续emo。',
+        food_egg: '煎蛋？还行吧。',
+        food_sandwich: '三明治？人生如三明治，夹心。',
+        food_burger: '汉堡？吃完继续丧。',
+        food_icecream: '冰淇淋？冷冷的，和我一样。',
+        food_sushi: '寿司？偶尔尝尝新鲜。',
+        food_corn: '玉米？还不错。',
+        food_grape: '葡萄？酸酸的，像生活。'
+      },
+      // 鹈鹕小河
+      {
+        food_biscuit: '饼干？能吃的我都喜欢！',
+        food_fish: '小鱼！最喜欢吃鱼啦！',
+        food_carrot: '胡萝卜？也能啃啃~',
+        food_cake: '蛋糕卷？甜甜的，开心！',
+        food_berry: '果冻？弹弹的，好玩又好吃！',
+        food_milk: '牛奶？咕噜咕噜喝光！',
+        food_egg: '煎蛋？一口吞掉！',
+        food_sandwich: '三明治？大口吃掉！',
+        food_burger: '汉堡？太棒了！',
+        food_icecream: '冰淇淋？冰冰的好爽！',
+        food_sushi: '寿司？有鱼就行！',
+        food_corn: '玉米？啃啃啃！',
+        food_grape: '葡萄？甜甜的，吃！'
+      }
+    ];
+    function feedPetWithFood(key) {
+      let bag = getBag();
+      let item = bag[key];
+      let food = shopFoods.find(f=>f.key===key);
+      if(!item||!food||item.count<=0) return;
+      item.count--;
+      if(item.count<=0) delete bag[key];
+      saveBag(bag);
+      petStatus.hunger = Math.min(100, petStatus.hunger + food.hunger);
+      petStatus.mood = Math.min(100, petStatus.mood + food.mood);
+      addExp(food.exp);
+      savePetStatus();
+      // 个性化回复
+      let reply = petFoodReplies[currentPet][key] || `${pets[currentPet].name}很开心地吃掉了${food.name}！`;
+      showPetBubble(reply);
+      showPetFaceAnim(`你喂了${food.name}，饥饿+${food.hunger}，心情+${food.mood}，经验+${food.exp}！`);
+      let div = document.getElementById('shopDiv');
+      if(div) div.remove();
+      let menu = document.getElementById('petMenu');
+      if(menu) menu.remove();
+    }
+    // 宠物气泡弹窗
+    function showPetBubble(msg) {
+      let petImg = document.getElementById('petImg');
+      let bubble = document.createElement('div');
+      bubble.className = 'pet-bubble-user';
+      bubble.style.position = 'fixed';
+      let rect = petImg.getBoundingClientRect();
+      bubble.style.left = (rect.left+rect.width/2)+'px';
+      bubble.style.top = (rect.top-rect.height*0.15)+'px';
+      bubble.style.transform = 'translate(-50%,-100%)';
+      bubble.style.background = '#fff';
+      bubble.style.borderRadius = '2vw';
+      bubble.style.boxShadow = '0 0 1vw #b6e6ff80';
+      bubble.style.padding = '2vw 4vw';
+      bubble.style.fontSize = '4vw';
+      bubble.style.color = '#43a047';
+      bubble.style.zIndex = 10001;
+      bubble.style.maxWidth = '60vw';
+      bubble.style.wordBreak = 'break-all';
+      bubble.innerText = msg;
+      document.body.appendChild(bubble);
+      setTimeout(()=>{ bubble.remove(); }, 1800);
+    }
+    // 逗乐
+    function petPlay(btn) {
+      closePetMenu(btn);
+      petFaceIdx = 4; // 逗乐
+      petStatus.mood = Math.min(100, petStatus.mood + 15);
+      addExp(10);
+      savePetStatus();
+      showPetBubble(petPlayReplies[currentPet]);
+      showPetFaceAnim('你逗乐了宠物，心情+15，经验+10！');
+    }
+    // 宠物表情动画和提示
+    function showPetFaceAnim(msg) {
+      let petImg = document.getElementById('petImg');
+      let oldSrc = petImg.src;
+      // 动画：宠物图片轻微缩放
+      petImg.style.transition = 'transform 0.2s';
+      petImg.style.transform = 'scale(1.1)';
+      setTimeout(()=>{
+        petImg.style.transform = 'scale(1)';
+      },200);
+      // 弹出表情
+      let faceDiv = document.createElement('div');
+      faceDiv.style.position = 'fixed';
+      faceDiv.style.left = '50%';
+      faceDiv.style.top = '30%';
+      faceDiv.style.transform = 'translate(-50%,-50%)';
+      faceDiv.style.fontSize = '10vw';
+      faceDiv.style.color = '#ffb6e6';
+      faceDiv.style.textShadow = '0 0 2vw #fff';
+      faceDiv.style.zIndex = 9999;
+      faceDiv.innerText = petFaces[petFaceIdx];
+      document.body.appendChild(faceDiv);
+      setTimeout(()=>{ faceDiv.remove(); }, 900);
+      // 属性提示
+      let tip = document.createElement('div');
+      tip.style.position = 'fixed';
+      tip.style.left = '50%';
+      tip.style.top = '60%';
+      tip.style.transform = 'translate(-50%,-50%)';
+      tip.style.fontSize = '5vw';
+      tip.style.color = '#ff69b4';
+      tip.style.background = '#fff8';
+      tip.style.borderRadius = '2vw';
+      tip.style.padding = '2vw 4vw';
+      tip.style.zIndex = 9999;
+      tip.innerText = msg;
+      document.body.appendChild(tip);
+      setTimeout(()=>{ tip.remove(); }, 1200);
+      // 恢复表情
+      setTimeout(()=>{ petFaceIdx = 0; updatePetStatus(); }, 1000);
+      updatePetStatus();
+    }
+    // 定时减少属性
+    setInterval(()=>{
+      petStatus.mood = Math.max(0, petStatus.mood - 1);
+      petStatus.hunger = Math.max(0, petStatus.hunger - 1);
+      savePetStatus();
+      updatePetStatus();
+    }, 10000); // 每10秒减少
+    // 适配QQ浏览器触控
+    document.body.addEventListener('touchmove', function(e){ e.preventDefault(); }, {passive:false});
+    // ===== 签到与任务系统 =====
+    // 签到数据
+    function getSignData() {
+      try {
+        return JSON.parse(localStorage.getItem('cute_sign_data')||'{}');
+      } catch(e) { return {}; }
+    }
+    function saveSignData(data) {
+      localStorage.setItem('cute_sign_data', JSON.stringify(data));
+    }
+    // 任务数据
+    function getTaskData() {
+      try {
+        return JSON.parse(localStorage.getItem('cute_task_data')||'{}');
+      } catch(e) { return {}; }
+    }
+    function saveTaskData(data) {
+      localStorage.setItem('cute_task_data', JSON.stringify(data));
+    }
+    // 打开签到/任务弹窗
+    function openSignTask() {
+      let sign = getSignData();
+      let today = new Date().toISOString().slice(0,10);
+      let signed = sign.lastSign === today;
+      // 任务
+      let task = getTaskData();
+      if(!task.date || task.date!==today) {
+        // 每天生成新任务
+        task = {
+          date: today,
+          petTouch: 0, // 抚摸
+          petTouchGoal: 3,
+          claw: 0, // 抓娃娃
+          clawGoal: 1,
+          rewardTouch: false,
+          rewardClaw: false
+        };
+        saveTaskData(task);
+      }
+      // 弹窗
+      let div = document.createElement('div');
+      div.id = 'signTaskDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let html = `<div style='font-size:6vw;margin-bottom:2vw;color:#ffb300;'>每日签到</div>`;
+      html += signed ? `<div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>今日已签到，明天再来哦！</div>`
+        : `<button class='cute-btn' style='font-size:4vw;margin-bottom:2vw;' onclick='signToday()'>点击签到，领奖励</button>`;
+      html += `<div style='font-size:5vw;margin:3vw 0 2vw 0;color:#ff69b4;'>每日任务</div>`;
+      html += `<div style='font-size:4vw;text-align:left;margin-bottom:2vw;'>
+        <div>抚摸宠物：${task.petTouch}/${task.petTouchGoal} ${task.rewardTouch?'<span style="color:#43a047;">已领奖</span>':`<button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;' onclick='claimTaskReward("touch")'>领奖</button>`}</div>
+        <div>抓娃娃：${task.claw}/${task.clawGoal} ${task.rewardClaw?'<span style="color:#43a047;">已领奖</span>':`<button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;' onclick='claimTaskReward("claw")'>领奖</button>`}</div>
+      </div>`;
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;' onclick='closeSignTask()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+    }
+    function closeSignTask() {
+      let div = document.getElementById('signTaskDiv');
+      if(div) div.remove();
+    }
+    // 签到领奖
+    function signToday() {
+      let sign = getSignData();
+      let today = new Date().toISOString().slice(0,10);
+      sign.lastSign = today;
+      saveSignData(sign);
+      addCoin(18);
+      addExp(5);
+      // 随机奖励装饰
+      let bag = getBag();
+      let rewardMsg = '签到奖励：+18厘普币，经验+5！';
+      if(!bag['deco_hat']) {
+        bag['deco_hat'] = {name:'可爱帽子', emoji:'🎩', count:1};
+        rewardMsg = '签到奖励：+18厘普币，经验+5，获得可爱帽子！';
+      } else if(!bag['deco_scarf']) {
+        bag['deco_scarf'] = {name:'可爱围巾', emoji:'🧣', count:1};
+        rewardMsg = '签到奖励：+18厘普币，经验+5，获得可爱围巾！';
+      }
+      saveBag(bag);
+      showRewardAnim(rewardMsg);
+      closeSignTask();
+      openSignTask();
+    }
+    // 任务领奖
+    function claimTaskReward(type) {
+      let task = getTaskData();
+      if(type==="touch" && !task.rewardTouch && task.petTouch>=task.petTouchGoal) {
+        task.rewardTouch = true;
+        addCoin(10);
+        addExp(2);
+        showRewardAnim('任务奖励：+10厘普币，经验+2！');
+        addTaskFinish();
+      }
+      if(type==="claw" && !task.rewardClaw && task.claw>=task.clawGoal) {
+        task.rewardClaw = true;
+        addCoin(14);
+        addExp(3);
+        showRewardAnim('任务奖励：+14厘普币，经验+3！');
+        addTaskFinish();
+      }
+      saveTaskData(task);
+      closeSignTask();
+      openSignTask();
+    }
+    // 奖励动画
+    function showRewardAnim(msg) {
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '40%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '6vw 8vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>${msg}</div>`;
+      setTimeout(()=>{div.remove();}, 1800);
+    }
+    // 跳跳乐小游戏
+    function startJumpGame() {
+      if(!checkMiniGameLimit('jump')) return;
+      closeMiniGameMenu();
+      let gameDiv = document.createElement('div');
+      gameDiv.id = 'jumpGameDiv';
+      gameDiv.style.position = 'fixed';
+      gameDiv.style.left = '50%';
+      gameDiv.style.top = '50%';
+      gameDiv.style.transform = 'translate(-50%,-50%)';
+      gameDiv.style.background = '#fff';
+      gameDiv.style.borderRadius = '4vw';
+      gameDiv.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      gameDiv.style.padding = '2vw';
+      gameDiv.style.zIndex = 9999;
+      gameDiv.style.textAlign = 'center';
+      gameDiv.innerHTML = `
+        <div id='jumpTimeBar' style='width:90%;height:2vw;background:#ffe6a6;border-radius:1vw;margin:1vw auto 2vw auto;position:relative;overflow:hidden;'>
+          <div id='jumpTimeBarInner' style='height:100%;width:100%;background:linear-gradient(90deg,#ffb300,#ffe6a6);border-radius:1vw;transition:width 0.2s;'></div>
+          <span id='jumpTimeText' style='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2vw;color:#ffb300;font-weight:bold;'></span>
+        </div>
+        <div style='font-size:5vw;color:#ff69b4;margin-bottom:2vw;'>跳跳乐</div>
+        <canvas id='jumpCanvas' width='320' height='420' style='width:80vw;max-width:320px;height:60vw;max-height:420px;background:#e3f2fd;border-radius:2vw;box-shadow:0 0 1vw #b6e6ff;'></canvas><br>
+        <button class='cute-btn' style='font-size:4vw;margin-top:2vw;background:#eee;color:#039be5;' onclick='closeJumpGame()'>返回</button>
+      `;
+      document.body.appendChild(gameDiv);
+      initJumpGame();
+      jumpTimeLeft = 30;
+      updateJumpTimeBar();
+      if(jumpTimer) clearInterval(jumpTimer);
+      jumpTimer = setInterval(()=>{
+        jumpTimeLeft--;
+        updateJumpTimeBar();
+        if(jumpTimeLeft<=0) {
+          clearInterval(jumpTimer);
+          jumpTimer=null;
+          jumpGame.running=false;
+          setTimeout(()=>{ showJumpGameResult(); }, 300);
+        }
+      },1000);
+    }
+    function updateJumpTimeBar() {
+      let bar = document.getElementById('jumpTimeBarInner');
+      let txt = document.getElementById('jumpTimeText');
+      if(bar) bar.style.width = (100*jumpTimeLeft/30)+'%';
+      if(txt) txt.innerText = jumpTimeLeft+'s';
+    }
+    function closeJumpGame() {
+      let gameDiv = document.getElementById('jumpGameDiv');
+      if(gameDiv) gameDiv.remove();
+      if(jumpTimer) { clearInterval(jumpTimer); jumpTimer=null; }
+    }
+    // 跳跳乐游戏逻辑
+    let jumpGame = null;
+    function initJumpGame() {
+      const canvas = document.getElementById('jumpCanvas');
+      const ctx = canvas.getContext('2d');
+      // 游戏参数
+      jumpGame = {
+        pet: {x:160, y:350, vy:0, onGround:true, score:0, jumpCount:0, maxJump:2},
+        stars: [],
+        groundY: 380,
+        running: true,
+        gravity: 0.7,
+        jumpV: -10,
+        starTimer: 0,
+        jumpCharge: 0,
+        jumpCharging: false,
+        jumpChargeStart: 0,
+        moveDir: 0,
+        lastTouchX: null
+      };
+      // 生成初始星星
+      for(let i=0;i<3;i++) jumpGame.stars.push({x:60+i*100, y:Math.random()*200+80, caught:false});
+      drawJumpGame();
+      // 触控/鼠标长按跳跃
+      canvas.addEventListener('touchstart', jumpGameJumpStart, {passive:false});
+      canvas.addEventListener('touchend', jumpGameJumpEnd, {passive:false});
+      canvas.addEventListener('mousedown', jumpGameJumpStart, {passive:false});
+      canvas.addEventListener('mouseup', jumpGameJumpEnd, {passive:false});
+      // 左右滑动
+      canvas.addEventListener('touchmove', jumpGameMove, {passive:false});
+      canvas.addEventListener('mousemove', jumpGameMove, {passive:false});
+      // 防止双事件
+      canvas.addEventListener('mouseleave', jumpGameJumpEnd, {passive:false});
+      requestAnimationFrame(jumpGameLoop);
+    }
+    // 长按跳跃开始
+    function jumpGameJumpStart(e) {
+      e.preventDefault && e.preventDefault();
+      if(jumpGame && jumpGame.running && !jumpGame.jumpCharging && jumpGame.pet.jumpCount < jumpGame.pet.maxJump) {
+        jumpGame.jumpCharging = true;
+        jumpGame.jumpChargeStart = Date.now();
+        // 记录起始触点
+        if(e.touches && e.touches.length>0) jumpGame.lastTouchX = e.touches[0].clientX;
+        else if(e.clientX) jumpGame.lastTouchX = e.clientX;
+      }
+    }
+    // 长按跳跃结束，起跳
+    function jumpGameJumpEnd(e) {
+      if(jumpGame && jumpGame.jumpCharging && jumpGame.running && jumpGame.pet.jumpCount < jumpGame.pet.maxJump) {
+        let t = Date.now() - jumpGame.jumpChargeStart;
+        t = Math.max(80, Math.min(t, 1200)); // 限制蓄力时间
+        let power = t/1200; // 0~1
+        let minV = -7, maxV = -18;
+        jumpGame.pet.vy = minV + (maxV-minV)*power;
+        jumpGame.pet.onGround = false;
+        jumpGame.jumpCharging = false;
+        jumpGame.jumpCharge = 0;
+        jumpGame.pet.jumpCount++;
+      }
+    }
+    // 左右滑动/拖动控制
+    function jumpGameMove(e) {
+      if(!jumpGame || !jumpGame.running) return;
+      let x = null;
+      if(e.touches && e.touches.length>0) x = e.touches[0].clientX;
+      else if(e.clientX!==undefined) x = e.clientX;
+      if(x!==null && jumpGame.lastTouchX!==null) {
+        let dx = x - jumpGame.lastTouchX;
+        if(Math.abs(dx)>8) {
+          jumpGame.moveDir = dx>0 ? 1 : -1;
+          jumpGame.pet.x += jumpGame.moveDir*8;
+          jumpGame.pet.x = Math.max(28, Math.min(320-28, jumpGame.pet.x));
+          jumpGame.lastTouchX = x;
+        }
+      }
+    }
+    // 释放时停止左右移动
+    canvas.addEventListener && canvas.addEventListener('touchend', ()=>{if(jumpGame)jumpGame.moveDir=0;}, {passive:false});
+    canvas.addEventListener && canvas.addEventListener('mouseup', ()=>{if(jumpGame)jumpGame.moveDir=0;}, {passive:false});
+    function drawJumpGame() {
+      const canvas = document.getElementById('jumpCanvas');
+      if(!canvas) return;
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // 地面
+      ctx.fillStyle = '#b6e6ff';
+      ctx.fillRect(0, jumpGame.groundY, canvas.width, canvas.height-jumpGame.groundY);
+      // 星星
+      for(let s of jumpGame.stars) {
+        if(!s.caught) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 16, 0, Math.PI*2);
+          ctx.fillStyle = '#ffe6a6';
+          ctx.shadowColor = '#ffb300';
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.font = '20px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffb300';
+          ctx.fillText('★', s.x, s.y+2);
+          ctx.restore();
+        }
+      }
+      // 宠物
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(jumpGame.pet.x, jumpGame.pet.y, 28, 0, Math.PI*2);
+      ctx.fillStyle = '#ffe6fa';
+      ctx.shadowColor = '#ffb6e6';
+      ctx.shadowBlur = 10;
+      ctx.fill();
+      ctx.font = '28px serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 0.95;
+      ctx.fillText('🐾', jumpGame.pet.x, jumpGame.pet.y);
+      ctx.restore();
+      // 蓄力动画
+      if(jumpGame.jumpCharging) {
+        let t = Date.now() - jumpGame.jumpChargeStart;
+        t = Math.max(0, Math.min(t, 1200));
+        let percent = t/1200;
+        // 画圆环
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(jumpGame.pet.x, jumpGame.pet.y, 38, 0, Math.PI*2);
+        ctx.strokeStyle = '#ffb300';
+        ctx.lineWidth = 6;
+        ctx.globalAlpha = 0.4;
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(jumpGame.pet.x, jumpGame.pet.y, 38, -Math.PI/2, -Math.PI/2+Math.PI*2*percent);
+        ctx.strokeStyle = '#ffb300';
+        ctx.lineWidth = 7;
+        ctx.globalAlpha = 0.9;
+        ctx.stroke();
+        ctx.restore();
+      }
+      // 分数
+      ctx.save();
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillStyle = '#ff69b4';
+      ctx.fillText('得分: '+jumpGame.pet.score, 60, 30);
+      ctx.restore();
+    }
+    function jumpGameLoop() {
+      if(!jumpGame || !jumpGame.running) return;
+      // 宠物物理
+      jumpGame.pet.y += jumpGame.pet.vy;
+      jumpGame.pet.vy += jumpGame.gravity;
+      if(jumpGame.pet.y >= jumpGame.groundY-2) {
+        jumpGame.pet.y = jumpGame.groundY-2;
+        jumpGame.pet.vy = 0;
+        if(!jumpGame.pet.onGround) {
+        jumpGame.pet.onGround = true;
+          jumpGame.pet.jumpCount = 0; // 落地重置跳跃次数
+        }
+      } else {
+        jumpGame.pet.onGround = false;
+      }
+      // 星星碰撞
+      for(let s of jumpGame.stars) {
+        if(!s.caught && Math.abs(jumpGame.pet.x-s.x)<28 && Math.abs(jumpGame.pet.y-s.y)<28) {
+          s.caught = true;
+          jumpGame.pet.score++;
+        }
+      }
+      // 星星刷新
+      jumpGame.starTimer++;
+      if(jumpGame.starTimer>40) {
+        jumpGame.starTimer=0;
+        if(jumpGame.stars.filter(s=>!s.caught).length<3) {
+          jumpGame.stars.push({x:Math.random()*240+40, y:Math.random()*200+80, caught:false});
+        }
+      }
+      // 游戏时长
+      if(!jumpGame.time) jumpGame.time=0;
+      jumpGame.time++;
+      if(jumpGame.time>900) { // 约30秒
+        jumpGame.running=false;
+        setTimeout(()=>{ showJumpGameResult(); }, 500);
+      }
+      drawJumpGame();
+      if(jumpGame.running) requestAnimationFrame(jumpGameLoop);
+    }
+    // 跳跳乐结算
+    function showJumpGameResult() {
+      let score = jumpGame.pet.score;
+      let msg = `本次得分：${score}`;
+      let reward = '';
+      let coinReward = 0;
+      let level = 1;
+      if(score>=15) { coinReward = 30; level=3; }
+      else if(score>=8) { coinReward = 20; level=2; }
+      else if(score>=4) { coinReward = 10; level=1; }
+      else { coinReward = 5; level=1; }
+      addCoin(coinReward);
+      reward += ` 厘普币+${coinReward}`;
+      // 有概率获得装饰
+      if(score>=8 && Math.random()<0.5) {
+        let bag = getBag();
+        if(!bag['deco_glass']) {
+          bag['deco_glass'] = {name:'可爱眼镜', emoji:'👓', count:1};
+        } else {
+          bag['deco_glass'].count++;
+        }
+        saveBag(bag);
+        reward += '，获得可爱眼镜！';
+      }
+      // 记录最高分
+      let high = parseInt(localStorage.getItem('cute_jump_highscore')||'0');
+      if(score>high) localStorage.setItem('cute_jump_highscore',score);
+      addMiniGameScore('jump', score);
+      let resultDiv = document.createElement('div');
+      resultDiv.style.position = 'fixed';
+      resultDiv.style.left = '50%';
+      resultDiv.style.top = '40%';
+      resultDiv.style.transform = 'translate(-50%,-50%)';
+      resultDiv.style.background = '#fff';
+      resultDiv.style.borderRadius = '4vw';
+      resultDiv.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      resultDiv.style.padding = '6vw 8vw';
+      resultDiv.style.zIndex = 9999;
+      resultDiv.style.textAlign = 'center';
+      resultDiv.innerHTML = `<div style='font-size:6vw;color:#ff69b4;margin-bottom:2vw;'>${msg}</div><div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>${reward}</div><button class='cute-btn' style='font-size:4vw;margin-right:2vw;' onclick='challengeFriend(${score})'>挑战好友</button><button class='cute-btn' style='font-size:4vw;background:#eee;color:#039be5;' onclick='closeJumpGameResult()'>返回</button>`;
+      document.body.appendChild(resultDiv);
+      incMiniGameLimit('jump');
+    }
+    function closeJumpGameResult() {
+      // 关闭结算弹窗和主游戏界面
+      let divs = document.querySelectorAll('div');
+      for(let d of divs) {
+        if(d.innerHTML && d.innerHTML.includes('本次得分：')) d.remove();
+      }
+      closeJumpGame();
+    }
+    // 挑战好友弹窗
+    function challengeFriend(myScore) {
+      let friends = getFriends();
+      if(friends.length===0) { alert('暂无好友可挑战！'); return; }
+      let div = document.createElement('div');
+      div.id = 'challengeDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let html = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>挑战好友</div>`;
+      for(let f of friends) {
+        html += `<div style='font-size:4vw;margin-bottom:2vw;'>${f.nickname||'好友'} 跳跳乐高分：${f.jumpScore||0} <button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;margin-left:2vw;' onclick='doChallenge(${myScore},${f.jumpScore||0},"${f.nickname||'好友'}")'>挑战</button></div>`;
+      }
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closeChallenge()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+    }
+    function closeChallenge() {
+      let div = document.getElementById('challengeDiv');
+      if(div) div.remove();
+    }
+    function doChallenge(my, friend, name) {
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '40%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '6vw 8vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      let win = my>friend;
+      div.innerHTML = `<div style='font-size:8vw;'>${win?'🎉':'😅'}</div><div style='font-size:5vw;color:#ffb300;margin-bottom:2vw;'>${win?'你赢了！':'你输了~'}</div><div style='font-size:4vw;color:#43a047;'>你的分数：${my}<br>${name}分数：${friend}</div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='this.parentNode.remove();closeChallenge()'>确定</button>`;
+      document.body.appendChild(div);
+    }
+    // 宠物分享功能
+    function sharePet() {
+      // 弹窗
+      let div = document.createElement('div');
+      div.id = 'sharePetDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:6vw;color:#039be5;margin-bottom:2vw;'>宠物分享卡片</div><canvas id='sharePetCanvas' width='400' height='500' style='width:70vw;max-width:400px;height:88vw;max-height:500px;background:#fff;border-radius:2vw;box-shadow:0 0 1vw #b6e6ff;'></canvas><br><button class='cute-btn' style='font-size:4vw;margin-top:2vw;' onclick='saveSharePetImg()'>保存图片</button><button class='cute-btn' style='font-size:4vw;background:#eee;color:#039be5;margin-top:2vw;' onclick='closeSharePet()'>关闭</button>`;
+      document.body.appendChild(div);
+      drawSharePetCanvas();
+    }
+    function closeSharePet() {
+      let div = document.getElementById('sharePetDiv');
+      if(div) div.remove();
+    }
+    // 绘制宠物分享卡片
+    function drawSharePetCanvas() {
+      const canvas = document.getElementById('sharePetCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      // 背景
+      let grad = ctx.createLinearGradient(0,0,0,canvas.height);
+      grad.addColorStop(0,'#ffe6fa');
+      grad.addColorStop(1,'#b6e6ff');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      // 卡片边框
+      ctx.strokeStyle = '#ffb6e6';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(10,10,canvas.width-20,canvas.height-20);
+      // 宠物头像
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(200,160,80,0,Math.PI*2);
+      ctx.closePath();
+      ctx.clip();
+      // 画宠物基础
+      let petImg = new window.Image();
+      petImg.src = pets[currentPet].img;
+      petImg.onload = function() {
+        ctx.drawImage(petImg,120,80,160,160);
+        drawPetDecoOnCanvas(ctx);
+      };
+      // 画装饰（异步）
+      setTimeout(()=>{drawPetDecoOnCanvas(ctx);},200);
+      ctx.restore();
+      // 等级
+      ctx.font = 'bold 28px sans-serif';
+      ctx.fillStyle = '#ff69b4';
+      ctx.textAlign = 'center';
+      ctx.fillText('Lv.'+petStatus.level, 200, 270);
+      // 签名
+      ctx.font = '20px sans-serif';
+      ctx.fillStyle = '#43a047';
+      let sign = getPetSign();
+      ctx.fillText('签名：'+(sign||'这个宠物很可爱，什么都没写~'), 200, 350);
+      // logo
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillStyle = '#039be5';
+      ctx.fillText('HAOKUN工作室', 200, 470);
+      // 祝福语
+      ctx.font = '20px sans-serif';
+      ctx.fillStyle = '#ffb300';
+      ctx.fillText('祝你天天开心，宠物陪伴每一天！', 200, 320);
+    }
+    // 在canvas上画装饰
+    function drawPetDecoOnCanvas(ctx) {
+      // 全部饰品canvas绘制
+      const decoDrawMap = {
+        hat: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(200,95,55,25,0,0,Math.PI*2);
+          ctx.fillStyle = '#ffb6e6';
+          ctx.strokeStyle = '#ff69b4';
+          ctx.lineWidth = 4;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(200,110,35,15,0,0,Math.PI*2);
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = '#ffb6e6';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+        glass: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(170,170,22,14,0,0,Math.PI*2);
+          ctx.ellipse(230,170,22,14,0,0,Math.PI*2);
+          ctx.strokeStyle = '#333';
+          ctx.lineWidth = 4;
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.moveTo(192,170); ctx.lineTo(208,170);
+          ctx.stroke();
+          ctx.restore();
+        },
+        scarf: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(160,220);
+          ctx.quadraticCurveTo(200,250,240,220);
+          ctx.quadraticCurveTo(225,235,200,230);
+          ctx.quadraticCurveTo(175,235,160,220);
+          ctx.closePath();
+          ctx.fillStyle = '#ffb300';
+          ctx.strokeStyle = '#ff69b4';
+          ctx.lineWidth = 3;
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+        bow: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(215, 120, 13, 18, 0, 0, Math.PI*2);
+          ctx.ellipse(245, 120, 13, 18, 0, 0, Math.PI*2);
+          ctx.fillStyle = '#ffb6e6';
+          ctx.strokeStyle = '#ff69b4';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(230, 120, 8, 0, Math.PI*2);
+          ctx.fillStyle = '#ff69b4';
+          ctx.strokeStyle = '#ffb6e6';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+        hairpin: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(140, 100, 12, 8, 0, 0, Math.PI*2);
+          ctx.fillStyle = '#fff6e6';
+          ctx.strokeStyle = '#ffb6e6';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.ellipse(140, 100, 6, 4, 0, 0, Math.PI*2);
+          ctx.fillStyle = '#ffb6e6';
+          ctx.fill();
+          ctx.beginPath();
+          ctx.moveTo(137, 87); ctx.lineTo(137, 105);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = '#ffb300';
+          ctx.stroke();
+          ctx.restore();
+        },
+        crown: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(180, 80); ctx.lineTo(200, 50); ctx.lineTo(220, 80); ctx.closePath();
+          ctx.fillStyle = '#ffe6a6';
+          ctx.strokeStyle = '#ffb300';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(200, 50, 3, 0, Math.PI*2); ctx.fillStyle = '#ffb300'; ctx.fill();
+          ctx.beginPath(); ctx.arc(180, 80, 2, 0, Math.PI*2); ctx.fill();
+          ctx.beginPath(); ctx.arc(220, 80, 2, 0, Math.PI*2); ctx.fill();
+          ctx.restore();
+        },
+        earring: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(250, 210, 7, 8, 0, 0, Math.PI*2);
+          ctx.fillStyle = '#ffe6a6';
+          ctx.strokeStyle = '#ffb300';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.arc(250, 218, 3, 0, Math.PI*2); ctx.fillStyle = '#ffb300'; ctx.fill();
+          ctx.restore();
+        },
+        necklace: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(200, 235, 18, 7, 0, 0, Math.PI*2);
+          ctx.strokeStyle = '#b6e6ff';
+          ctx.lineWidth = 3;
+          ctx.stroke();
+          ctx.beginPath(); ctx.arc(200, 235, 4, 0, Math.PI*2); ctx.fillStyle = '#ffb6e6'; ctx.fill();
+          ctx.restore();
+        },
+        strap: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(220, 210, 8, 40);
+          ctx.rect(232, 210, 8, 40);
+          ctx.fillStyle = '#b6e6ff';
+          ctx.fill();
+          ctx.restore();
+        },
+        cape: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(140, 230);
+          ctx.quadraticCurveTo(200, 270, 260, 230);
+          ctx.quadraticCurveTo(240, 260, 200, 265);
+          ctx.quadraticCurveTo(160, 260, 140, 230);
+          ctx.closePath();
+          ctx.fillStyle = '#b6e6ff';
+          ctx.strokeStyle = '#039be5';
+          ctx.lineWidth = 3;
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+        magic_hat: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(230, 80, 18, 8, 0, 0, Math.PI*2);
+          ctx.fillStyle = '#b6e6ff';
+          ctx.strokeStyle = '#039be5';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath();
+          ctx.rect(212, 55, 36, 25);
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = '#b6e6ff';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        },
+        mask: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.rect(180, 190, 30, 10, 5);
+          ctx.fillStyle = '#fff';
+          ctx.strokeStyle = '#bbb';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(180, 195); ctx.lineTo(175, 200); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(210, 195); ctx.lineTo(215, 200); ctx.stroke();
+          ctx.restore();
+        },
+        bell: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(200, 245, 8, 10, 0, 0, Math.PI*2);
+          ctx.fillStyle = '#ffe6a6';
+          ctx.strokeStyle = '#ffb300';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.beginPath(); ctx.rect(197, 252, 6, 4); ctx.fillStyle = '#ffb300'; ctx.fill();
+          ctx.restore();
+        },
+        flower: function(ctx) {
+          ctx.save();
+          ctx.beginPath(); ctx.arc(140, 120, 8, 0, Math.PI*2); ctx.fillStyle = '#fff176'; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(140, 112, 5, 8, 0, 0, Math.PI*2); ctx.fillStyle = '#b6e6ff'; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(148, 120, 5, 8, 0, 0, Math.PI*2); ctx.fillStyle = '#b6ffb6'; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(140, 128, 5, 8, 0, 0, Math.PI*2); ctx.fillStyle = '#ffb6e6'; ctx.fill();
+          ctx.beginPath(); ctx.ellipse(132, 120, 5, 8, 0, 0, Math.PI*2); ctx.fillStyle = '#ffe6a6'; ctx.fill();
+          ctx.restore();
+        },
+        eye_patch: function(ctx) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.ellipse(230, 170, 12, 8, 0, 0, Math.PI*2);
+          ctx.fillStyle = '#333';
+          ctx.strokeStyle = '#888';
+          ctx.lineWidth = 2;
+          ctx.fill(); ctx.stroke();
+          ctx.restore();
+        }
+      };
+      const allDecoTypes = [
+        'hat','glass','scarf','bow','hairpin','crown','earring','necklace','strap','cape','magic_hat','mask','bell','flower','eye_patch'
+      ];
+      for(const type of allDecoTypes) {
+        if(petDeco[type] && decoDrawMap[type]) {
+          decoDrawMap[type](ctx);
+        }
+      }
+    }
+    // 保存图片
+    function saveSharePetImg() {
+      const canvas = document.getElementById('sharePetCanvas');
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = '我的可爱宠物.png';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+    // ===== 社交功能：好友与排行榜 =====
+    // 生成/获取本地好友码
+    function getMyFriendCode() {
+      let code = localStorage.getItem('cute_friend_code');
+      if(!code) {
+        code = Math.random().toString(36).slice(2,8).toUpperCase();
+        localStorage.setItem('cute_friend_code', code);
+      }
+      return code;
+    }
+    // 获取本地好友列表
+    function getFriends() {
+      try {
+        let arr = JSON.parse(localStorage.getItem('cute_friends')||'[]');
+        // 兼容老数据
+        arr.forEach(f=>{if(f.coin===undefined)f.coin=0;});
+        return arr;
+      } catch(e) { return []; }
+    }
+    function saveFriends(list) {
+      localStorage.setItem('cute_friends', JSON.stringify(list));
+    }
+    // 获取本地玩家信息
+    function getMyInfo() {
+      return {
+        code: getMyFriendCode(),
+        nickname: localStorage.getItem('cute_nickname')||'我',
+        level: petStatus.level,
+        exp: petStatus.exp,
+        deco: Object.keys(getBag()).filter(k=>k.startsWith('deco_')).length,
+        jumpScore: localStorage.getItem('cute_jump_highscore')||0,
+        coin: getCoin(),
+        petType: typeof currentPet !== 'undefined' ? currentPet : 0,
+        petImg: pets[typeof currentPet !== 'undefined' ? currentPet : 0].img
+      };
+    }
+    // 打开社交弹窗
+    function openSocial() {
+      // 每次打开时刷新本地好友数据（如有后端可用WebSocket或定时fetch）
+      let friends = getFriends();
+      // TODO: 若有后端，fetch最新数据并更新localStorage
+      // ...原openSocial内容...
+      let div = document.createElement('div');
+      div.id = 'socialDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '90vw';
+      div.style.maxWidth = '420px';
+      let my = getMyInfo();
+      let html = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>好友/排行榜</div>`;
+      html += `<div style='font-size:4vw;margin-bottom:2vw;'>我的好友码：<b style='color:#039be5;'>${my.code}</b></div>`;
+      html += `<input id='searchFriendInput' type='text' maxlength='12' placeholder='输入好友码或昵称' style='font-size:4vw;padding:1vw 2vw;border-radius:2vw;border:1px solid #eee;width:60%;margin-bottom:2vw;'> <button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;' onclick='searchFriend()'>搜索</button>`;
+      html += `<div style='font-size:5vw;margin:3vw 0 2vw 0;color:#ff69b4;'>好友列表</div>`;
+      html += `<div id='friendListArea' style='max-height:30vw;overflow-y:auto;'></div>`;
+      html += `<div style='font-size:5vw;margin:3vw 0 2vw 0;color:#43a047;'>排行榜</div>`;
+      let all = [my].concat(friends);
+      all.sort((a,b)=>b.level-b.level||b.exp-a.exp);
+      html += `<div style='font-size:4vw;text-align:left;max-height:30vw;overflow-y:auto;'>`;
+      for(let i=0;i<all.length;i++) {
+        let p = all[i];
+        html += `<div>${i===0?'<b>🏆</b>':''}${p.nickname||'好友'} Lv.${p.level} | 装饰${p.deco} | 跳跳乐高分${p.jumpScore}</div>`;
+      }
+      html += `</div>`;
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:3vw;' onclick='closeSocial()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      renderFriendList(friends);
+    }
+    function renderFriendList(friends, searchVal) {
+      let area = document.getElementById('friendListArea');
+      if(!area) return;
+      let html = '';
+      if(friends.length===0) {
+        if(searchVal) {
+          html += `<div style='font-size:4vw;color:#aaa;margin-bottom:2vw;'>本地未找到，正在联网查找...</div>`;
+          html += `<div id='friendLoading' style='margin:2vw auto 2vw auto;width:10vw;height:10vw;border-radius:50%;border:0.8vw solid #ffe6a6;border-top:0.8vw solid #b6e6ff;animation:spin 1s linear infinite;'></div>`;
+          setTimeout(()=>{
+            fetchFriendOnline(searchVal);
+          }, 800);
+        } else {
+          html += `<div style='font-size:4vw;color:#aaa;margin-bottom:2vw;'>暂无好友，快邀请好友添加你的好友码吧！</div>`;
+        }
+      } else {
+        for(let f of friends) {
+          // 兼容老数据
+          let petImg = f.petImg || (typeof f.petType !== 'undefined' ? pets[f.petType].img : pets[0].img);
+          html += `<div style='font-size:4vw;margin-bottom:1vw;display:flex;align-items:center;justify-content:space-between;'>`+
+            `<span style='display:flex;align-items:center;'><img src='${petImg}' style='width:8vw;height:8vw;border-radius:50%;background:#fff;margin-right:2vw;border:1px solid #eee;box-shadow:0 0 0.5vw #b6e6ff80;'><span style='color:#039be5;'>${f.nickname||'好友'}</span> <span style='color:#039be5;'>Lv.${f.level}</span> | 装饰${f.deco} | 跳跳乐高分${f.jumpScore}</span>`+
+            `<button class='cute-btn' style='font-size:3vw;padding:1vw 2vw;background:#eee;color:#ff69b4;margin-left:2vw;' onclick='confirmDeleteFriend("${f.code}")'>删除好友</button></div>`;
+        }
+      }
+      area.innerHTML = html;
+    }
+    function confirmDeleteFriend(code) {
+      if(!confirm('确定要删除该好友吗？')) return;
+      let friends = getFriends();
+      friends = friends.filter(f=>f.code!==code);
+      saveFriends(friends);
+      renderFriendList(friends);
+    }
+    // 加载动画keyframes
+    const style = document.createElement('style');
+    style.innerHTML = `@keyframes spin{0%{transform:rotate(0);}100%{transform:rotate(360deg);}}`;
+    document.head.appendChild(style);
+    // 联网查找好友（模拟）
+    function fetchFriendOnline(keyword) {
+      // 区分好友码和昵称
+      let isCode = /^[A-Z0-9]{8}$/.test(keyword);
+      setTimeout(()=>{
+        let fake = {
+          code: isCode ? keyword.toUpperCase() : Math.random().toString(36).slice(2,10).toUpperCase(),
+          nickname: isCode ? '网络好友' : keyword,
+          level: Math.floor(Math.random()*10+1),
+          exp: Math.floor(Math.random()*100),
+          deco: Math.floor(Math.random()*5+1),
+          jumpScore: Math.floor(Math.random()*20+1),
+          coin: Math.floor(Math.random()*100),
+          avatar: 'https://api.multiavatar.com/'+encodeURIComponent(keyword)+'.svg'
+        };
+        // 搜昵称时不显示好友码
+        // 搜昵称时分配一个唯一的 code
+        if(!isCode) fake.code = 'NET_' + Math.random().toString(36).slice(2,10).toUpperCase();
+        showAddFriendDialogOnline(fake);
+        let loading = document.getElementById('friendLoading');
+        if(loading) loading.remove();
+      }, 1200);
+    }
+    function showAddFriendDialogOnline(friend) {
+      let div = document.createElement('div');
+      div.id = 'addFriendDialog';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 10001;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:5vw;color:#ffb300;margin-bottom:2vw;'>添加好友</div><img src='${friend.avatar}' style='width:16vw;height:16vw;border-radius:50%;margin-bottom:2vw;box-shadow:0 0 1vw #b6e6ff80;'><div style='font-size:4vw;margin-bottom:2vw;'>昵称：<b style='color:#039be5;'>${friend.nickname}</b></div><div style='font-size:4vw;margin-bottom:2vw;'>好友码：<b style='color:#039be5;'>${friend.code}</b></div><input id='addFriendNickname' type='text' maxlength='8' placeholder='备注昵称（可选）' style='font-size:4vw;padding:1vw 3vw;border-radius:2vw;border:1px solid #eee;width:40vw;max-width:180px;margin-bottom:2vw;'><br><button class='cute-btn' style='font-size:4vw;margin-top:2vw;' onclick='addFriendBySearchOnline(${JSON.stringify(friend)})'>确定添加</button> <button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='this.parentNode.remove()'>取消</button>`;
+      document.body.appendChild(div);
+    }
+    function addFriendBySearchOnline(friend) {
+      let nicknameInput = document.getElementById('addFriendNickname').value.trim().slice(0,8);
+      let nickname = nicknameInput || friend.nickname || '好友';
+      let code = (friend.code || '').toUpperCase();
+      if(!code) { alert('好友码无效，无法添加！'); return; }
+      let friends = getFriends();
+      if(friends.find(f=>f.code===code)) { alert('已添加该好友！'); document.getElementById('addFriendDialog').remove(); return; }
+      let newFriend = Object.assign({}, friend, {nickname});
+      if(typeof newFriend.coin === 'undefined') newFriend.coin = 0;
+      // 新增：保存好友宠物类型和头像
+      if(typeof newFriend.petType === 'undefined') newFriend.petType = 0;
+      if(typeof newFriend.petImg === 'undefined') newFriend.petImg = pets[newFriend.petType||0].img;
+      friends.push(newFriend);
+      saveFriends(friends);
+      document.getElementById('addFriendDialog').remove();
+      closeSocial();
+      openSocial();
+      // 自动保存自己到对方好友列表
+      if(friend.simulateAddMe) return;
+      setTimeout(()=>{
+        let otherFriends = JSON.parse(localStorage.getItem('cute_friends_'+code)||'[]');
+        let myInfo = getMyInfo();
+        myInfo.coin = getCoin();
+        myInfo.simulateAddMe = true;
+        // 新增：保存我的宠物类型和头像
+        if(typeof myInfo.petType === 'undefined') myInfo.petType = typeof currentPet !== 'undefined' ? currentPet : 0;
+        if(typeof myInfo.petImg === 'undefined') myInfo.petImg = pets[myInfo.petType||0].img;
+        if(!otherFriends.find(f=>f.code===getMyFriendCode())) {
+          otherFriends.push(myInfo);
+          localStorage.setItem('cute_friends_'+code, JSON.stringify(otherFriends));
+        }
+      }, 200);
+    }
+    function searchFriend() {
+      let val = document.getElementById('searchFriendInput').value.trim();
+      let friends = getFriends();
+      if(!val) { renderFriendList(friends); return; }
+      let res = friends.filter(f=> (f.code && f.code.indexOf(val)>=0) || (f.nickname && f.nickname.indexOf(val)>=0) );
+      renderFriendList(res, val);
+      // 本地无结果时，立即联网查找
+      if(res.length === 0) {
+        let area = document.getElementById('friendListArea');
+        if(area) {
+          area.innerHTML = `<div style='font-size:4vw;color:#aaa;margin-bottom:2vw;'>本地未找到，正在联网查找...</div><div id='friendLoading' style='margin:2vw auto 2vw auto;width:10vw;height:10vw;border-radius:50%;border:0.8vw solid #ffe6a6;border-top:0.8vw solid #b6e6ff;animation:spin 1s linear infinite;'></div>`;
+        }
+        fetchFriendOnline(val);
+      }
+    }
+    function closeSocial() {
+      let div = document.getElementById('socialDiv');
+      if(div) div.remove();
+    }
+    // 添加好友
+    function addFriend() {
+      let input = document.getElementById('addFriendInput');
+      let nameInput = document.getElementById('addFriendName');
+      let code = (input.value||'').toUpperCase();
+      let nickname = (nameInput.value||'').trim().slice(0,8);
+      if(!code||code===getMyFriendCode()) { alert('请输入有效的好友码！'); return; }
+      let friends = getFriends();
+      if(friends.find(f=>f.code===code)) { alert('已添加该好友！'); return; }
+      // 模拟好友信息（可扩展为联网获取）
+      let newFriend = {
+        code,
+        nickname: nickname||'好友',
+        level: Math.floor(Math.random()*petStatus.level+1),
+        exp: Math.floor(Math.random()*100),
+        deco: Math.floor(Math.random()*5+1),
+        jumpScore: Math.floor(Math.random()*20+1)
+      };
+      friends.push(newFriend);
+      saveFriends(friends);
+      closeSocial();
+      openSocial();
+    }
+    // ===== 好友留言与昵称自定义 =====
+    // 获取留言
+    function getFriendMsgs(code) {
+      try {
+        return JSON.parse(localStorage.getItem('cute_friend_msg_'+code)||'[]');
+      } catch(e) { return []; }
+    }
+    function saveFriendMsgs(code, msgs) {
+      localStorage.setItem('cute_friend_msg_'+code, JSON.stringify(msgs));
+    }
+    // 修改好友昵称
+    function editFriendName(code) {
+      let friends = getFriends();
+      let idx = friends.findIndex(f=>f.code===code);
+      if(idx<0) return;
+      let newName = prompt('输入新的昵称（最多8字）', friends[idx].nickname||'');
+      if(newName!==null && newName.trim()) {
+        friends[idx].nickname = newName.trim().slice(0,8);
+        saveFriends(friends);
+        closeSocial();
+        openSocial();
+      }
+    }
+    // 收礼动画已看过记录
+    function getGiftSeen(code) {
+      return localStorage.getItem('cute_gift_seen_'+code)||'';
+    }
+    function setGiftSeen(code, time) {
+      localStorage.setItem('cute_gift_seen_'+code, time);
+    }
+    // 打开好友留言板
+    function openFriendMsg(code) {
+      let friends = getFriends();
+      let friend = friends.find(f=>f.code===code);
+      let msgs = getFriendMsgs(code);
+      let div = document.createElement('div');
+      div.id = 'friendMsgDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let html = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>${friend.nickname||'好友'}的留言板</div>`;
+      html += `<div style='max-height:30vw;overflow-y:auto;text-align:left;margin-bottom:2vw;'>`;
+      if(msgs.length===0) {
+        html += `<div style='font-size:4vw;color:#aaa;'>暂无留言</div>`;
+      } else {
+        for(let i=0;i<msgs.length;i++) {
+          html += `<div style='font-size:4vw;margin-bottom:1vw;'><span style='color:#039be5;'>${msgs[i].time}</span>：${msgs[i].text} <a href='javascript:void(0)' style='color:#ff69b4;font-size:3vw;' onclick='delFriendMsg("${code}",${i})'>删除</a></div>`;
+        }
+      }
+      html += `</div>`;
+      html += `<textarea id='msgInput' maxlength='40' placeholder='写点什么吧~' style='width:90%;font-size:4vw;border-radius:2vw;padding:1vw 2vw;'></textarea><br>`;
+      html += `<button class='cute-btn' style='font-size:4vw;margin-top:2vw;' onclick='addFriendMsg("${code}")'>留言</button>`;
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closeFriendMsg()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      // 收礼动画：只对新收到的礼物弹一次
+      let lastGiftIdx = -1, lastGiftTime = '';
+      for(let i=msgs.length-1;i>=0;i--) {
+        if(msgs[i].text.indexOf('送给你一个')===0) { lastGiftIdx = i; lastGiftTime = msgs[i].time; break; }
+      }
+      if(lastGiftIdx>=0 && getGiftSeen(code)!==lastGiftTime) {
+        setTimeout(()=>{ showGiftAnim(msgs[lastGiftIdx].text); setGiftSeen(code,lastGiftTime); }, 400);
+      }
+    }
+    function closeFriendMsg() {
+      let div = document.getElementById('friendMsgDiv');
+      if(div) div.remove();
+    }
+    function addFriendMsg(code) {
+      let input = document.getElementById('msgInput');
+      let txt = (input.value||'').trim();
+      if(!txt) return;
+      let msgs = getFriendMsgs(code);
+      let now = new Date();
+      let time = now.getMonth()+1+'-'+now.getDate()+' '+now.getHours()+':'+(now.getMinutes()<10?'0':'')+now.getMinutes();
+      msgs.push({text:txt,time});
+      saveFriendMsgs(code,msgs);
+      closeFriendMsg();
+      openFriendMsg(code);
+    }
+    function delFriendMsg(code,idx) {
+      let msgs = getFriendMsgs(code);
+      msgs.splice(idx,1);
+      saveFriendMsgs(code,msgs);
+      closeFriendMsg();
+      openFriendMsg(code);
+    }
+    // 送礼弹窗
+    function openSendGift(code) {
+      let bag = getBag();
+      let div = document.createElement('div');
+      div.id = 'sendGiftDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffb6e6a0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let html = `<div style='font-size:6vw;color:#ff69b4;margin-bottom:2vw;'>选择礼物</div>`;
+      let hasGift = false;
+      for(let key in bag) {
+        let item = bag[key];
+        // 只允许送娃娃和装饰
+        if(key.startsWith('doll_')||key.startsWith('deco_')) {
+          if(item.count>0) {
+            hasGift = true;
+            html += `<div style='margin:2vw 2vw 4vw 2vw;display:inline-block;'>
+              <div style='font-size:7vw;'>${item.emoji}</div>
+              <div style='font-size:3.5vw;color:#ff69b4;'>${item.name}</div>
+              <div style='font-size:3vw;color:#888;'>x${item.count}</div>
+              <button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;margin-top:1vw;' onclick='sendGiftToFriend("${code}","${key}")'>送TA</button>
+            </div>`;
+          }
+        }
+      }
+      if(!hasGift) html += `<div style='font-size:4vw;color:#aaa;margin-bottom:3vw;'>背包没有可送的娃娃或装饰</div>`;
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ff69b4;margin-top:2vw;' onclick='closeSendGift()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+    }
+    function closeSendGift() {
+      let div = document.getElementById('sendGiftDiv');
+      if(div) div.remove();
+    }
+    // 送礼逻辑
+    function sendGiftToFriend(code, key) {
+      let bag = getBag();
+      if(!bag[key]||bag[key].count<=0) { alert('礼物不足'); return; }
+      bag[key].count--;
+      if(bag[key].count<=0) delete bag[key];
+      saveBag(bag);
+      // 在好友留言板添加送礼记录
+      let msgs = getFriendMsgs(code);
+      let now = new Date();
+      let time = now.getMonth()+1+'-'+now.getDate()+' '+now.getHours()+':'+(now.getMinutes()<10?'0':'')+now.getMinutes();
+      msgs.push({text:`送给你一个${bag[key]?bag[key].name:'礼物'}${bag[key]?bag[key].emoji:''}！`,time});
+      saveFriendMsgs(code,msgs);
+      closeSendGift();
+      closeSocial();
+      openSocial();
+      alert('送礼成功！对方留言板已收到礼物记录~');
+    }
+    // ===== 收礼动画增强 =====
+    // 连续收礼统计
+    function getGiftCombo(code) {
+      let today = new Date().toISOString().slice(0,10);
+      let key = 'cute_gift_combo_'+code;
+      let data = JSON.parse(localStorage.getItem(key)||'{}');
+      if(data.date!==today) data = {date:today, count:0};
+      return data;
+    }
+    function addGiftCombo(code) {
+      let data = getGiftCombo(code);
+      data.count++;
+      localStorage.setItem('cute_gift_combo_'+code, JSON.stringify(data));
+      return data.count;
+    }
+    // 收礼动画
+    function showGiftAnim(txt) {
+      // 判断稀有礼物
+      let rare = txt.indexOf('可爱眼镜')>-1 || txt.indexOf('可爱围巾')>-1 || txt.indexOf('可爱帽子')>-1;
+      // 连续收礼统计
+      let code = getCurrentMsgFriendCode();
+      let combo = addGiftCombo(code);
+      let animDiv = document.createElement('div');
+      animDiv.style.position = 'fixed';
+      animDiv.style.left = '50%';
+      animDiv.style.top = '40%';
+      animDiv.style.transform = 'translate(-50%,-50%)';
+      animDiv.style.background = '#fff';
+      animDiv.style.borderRadius = '4vw';
+      animDiv.style.boxShadow = '0 0 2vw #ffb6e6a0';
+      animDiv.style.padding = '6vw 8vw';
+      animDiv.style.zIndex = 9999;
+      animDiv.style.textAlign = 'center';
+      let main = rare ? '🎁🎉✨' : '🎁✨';
+      let color = rare ? '#ffb300' : '#ff69b4';
+      let extra = '';
+      if(combo>=2) extra = `<div style='font-size:4vw;color:#43a047;'>收礼连击 x${combo}</div>`;
+      if(rare) extra += `<div style='font-size:6vw;color:#ffb300;'>稀有礼物！</div>`;
+      animDiv.innerHTML = `<div style='font-size:10vw;'>${main}</div><div style='font-size:5vw;color:${color};margin-bottom:2vw;'>${txt}</div>${extra}`;
+      document.body.appendChild(animDiv);
+      // 彩带/烟花动画
+      if(rare) showConfetti(animDiv);
+      // 星星飞舞动画
+      showStarAnim(animDiv, rare?12:6);
+      setTimeout(()=>{animDiv.remove();}, 2200);
+    }
+    // 获取当前留言板好友code
+    function getCurrentMsgFriendCode() {
+      let div = document.getElementById('friendMsgDiv');
+      if(!div) return '';
+      let title = div.querySelector('div').innerText;
+      let code = '';
+      let friends = getFriends();
+      for(let f of friends) if(title.indexOf(f.nickname)>=0) code = f.code;
+      return code;
+    }
+    // 彩带/烟花动画
+    function showConfetti(parent) {
+      for(let i=0;i<12;i++) {
+        let span = document.createElement('span');
+        span.innerText = '🎊';
+        span.style.position = 'absolute';
+        span.style.left = (40+Math.random()*120)+'px';
+        span.style.top = (40+Math.random()*40)+'px';
+        span.style.fontSize = (24+Math.random()*16)+'px';
+        span.style.opacity = 0.8;
+        span.style.transition = 'all 1.2s cubic-bezier(.4,2,.6,1)';
+        parent.appendChild(span);
+        setTimeout(()=>{
+          span.style.transform = `translateY(${80+Math.random()*40}px) rotate(${Math.random()*360}deg)`;
+          span.style.opacity = 0;
+        }, 50);
+        setTimeout(()=>{span.remove();}, 1400);
+      }
+    }
+    // 星星飞舞动画
+    function showStarAnim(parent, n) {
+      for(let i=0;i<n;i++) {
+        let span = document.createElement('span');
+        span.innerText = '⭐';
+        span.style.position = 'absolute';
+        span.style.left = (60+Math.random()*80)+'px';
+        span.style.top = (80+Math.random()*40)+'px';
+        span.style.fontSize = (18+Math.random()*10)+'px';
+        span.style.opacity = 0.7;
+        span.style.transition = 'all 1.2s cubic-bezier(.4,2,.6,1)';
+        parent.appendChild(span);
+        setTimeout(()=>{
+          span.style.transform = `translateY(-${60+Math.random()*40}px) scale(${0.5+Math.random()})`;
+          span.style.opacity = 0;
+        }, 80);
+        setTimeout(()=>{span.remove();}, 1400);
+      }
+    }
+    // 好友成就弹窗
+    function openFriendAchieve(code) {
+      let friends = getFriends();
+      let friend = friends.find(f=>f.code===code);
+      let msgs = getFriendMsgs(code);
+      // 统计成就
+      let giftCount = msgs.filter(m=>m.text.indexOf('送给你一个')===0).length;
+      let msgCount = msgs.length;
+      let highScore = friend.jumpScore||0;
+      let div = document.createElement('div');
+      div.id = 'friendAchieveDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let html = `<div style='font-size:6vw;color:#b6e6ff;margin-bottom:2vw;'>${friend.nickname||'好友'}的成就</div>`;
+      html += `<div style='font-size:4.5vw;color:#ffb300;margin-bottom:2vw;'>收到礼物：${giftCount} 个</div>`;
+      html += `<div style='font-size:4.5vw;color:#43a047;margin-bottom:2vw;'>留言数：${msgCount}</div>`;
+      html += `<div style='font-size:4.5vw;color:#ff69b4;margin-bottom:2vw;'>跳跳乐高分：${highScore}</div>`;
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#b6e6ff;margin-top:2vw;' onclick='closeFriendAchieve()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+    }
+    function closeFriendAchieve() {
+      let div = document.getElementById('friendAchieveDiv');
+      if(div) div.remove();
+    }
+    // ===== 成就系统 =====
+    function getAchieveData() {
+      try {
+        return JSON.parse(localStorage.getItem('cute_achieve')||'{}');
+      } catch(e) { return {}; }
+    }
+    function saveAchieveData(data) {
+      localStorage.setItem('cute_achieve', JSON.stringify(data));
+    }
+    // 累计登录天数
+    function updateLoginDays() {
+      let data = getAchieveData();
+      let today = new Date().toISOString().slice(0,10);
+      if(!data.lastLogin) data.lastLogin = '';
+      if(!data.days) data.days = 0;
+      if(data.lastLogin!==today) {
+        data.days++;
+        data.lastLogin = today;
+        saveAchieveData(data);
+        showAchieveAnim('累计登录','+1天');
+      }
+    }
+    // 完成任务次数
+    function addTaskFinish() {
+      let data = getAchieveData();
+      data.task = (data.task||0)+1;
+      saveAchieveData(data);
+      if(data.task===5||data.task===10||data.task===20) showAchieveAnim('任务达人',`已完成${data.task}次任务！`);
+    }
+    // 累计抓娃娃/跳跳乐分数
+    function addMiniGameScore(type,score) {
+      let data = getAchieveData();
+      if(type==='claw') data.claw = (data.claw||0)+score;
+      if(type==='jump') data.jump = (data.jump||0)+score;
+      saveAchieveData(data);
+      if(data.claw>=50 && !data.claw50) { data.claw50=true; showAchieveAnim('抓娃娃达人','累计分数50+'); saveAchieveData(data); }
+      if(data.jump>=100 && !data.jump100) { data.jump100=true; showAchieveAnim('跳跳乐达人','累计分数100+'); saveAchieveData(data); }
+    }
+    // 装饰收集成就
+    function checkDecoAchieve() {
+      let bag = getBag();
+      let decoNum = Object.keys(bag).filter(k=>k.startsWith('deco_')).length;
+      let data = getAchieveData();
+      if(decoNum>=5 && !data.deco5) { data.deco5=true; showAchieveAnim('装饰收藏家','收集5种装饰！'); saveAchieveData(data); }
+    }
+    // 宠物成长成就
+    function checkGrowAchieve() {
+      let data = getAchieveData();
+      if(petStatus.level>=10 && !data.lv10) { data.lv10=true; showAchieveAnim('成长大师','宠物达到Lv.10！'); saveAchieveData(data); }
+    }
+    // 成就动画
+    function showAchieveAnim(title, msg) {
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '30%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:7vw;color:#ffb300;'>🏅${title}</div><div style='font-size:4vw;color:#43a047;'>${msg}</div>`;
+      document.body.appendChild(div);
+      setTimeout(()=>{div.remove();}, 1800);
+    }
+    // 主界面成就按钮
+    function openMyAchieve() {
+      let data = getAchieveData();
+      let bag = getBag();
+      let decoNum = Object.keys(bag).filter(k=>k.startsWith('deco_')).length;
+      let html = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>我的成就</div>`;
+      html += `<div style='font-size:4.5vw;color:#43a047;margin-bottom:2vw;'>累计登录：${data.days||0} 天</div>`;
+      html += `<div style='font-size:4.5vw;color:#ff69b4;margin-bottom:2vw;'>任务完成：${data.task||0} 次</div>`;
+      html += `<div style='font-size:4.5vw;color:#b6e6ff;margin-bottom:2vw;'>抓娃娃累计分：${data.claw||0}</div>`;
+      html += `<div style='font-size:4.5vw;color:#b6e6ff;margin-bottom:2vw;'>跳跳乐累计分：${data.jump||0}</div>`;
+      html += `<div style='font-size:4.5vw;color:#ffb300;margin-bottom:2vw;'>装饰收集：${decoNum} 种</div>`;
+      html += `<div style='font-size:4.5vw;color:#43a047;margin-bottom:2vw;'>宠物等级：Lv.${petStatus.level}</div>`;
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closeMyAchieve()'>关闭</button>`;
+      let div = document.createElement('div');
+      div.id = 'myAchieveDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      div.innerHTML = html;
+      document.body.appendChild(div);
+    }
+    function closeMyAchieve() {
+      let div = document.getElementById('myAchieveDiv');
+      if(div) div.remove();
+    }
+    // 登录天数统计（页面加载时调用）
+    updateLoginDays();
+    // ===== 好友点赞 =====
+    function getFriendLike(code) {
+      return parseInt(localStorage.getItem('cute_friend_like_'+code)||'0');
+    }
+    function likeFriend(code) {
+      let today = new Date().toISOString().slice(0,10);
+      let key = 'cute_friend_like_day_'+code;
+      if(localStorage.getItem(key)===today) { alert('今天已点赞过啦！'); return; }
+      localStorage.setItem(key, today);
+      let n = getFriendLike(code)+1;
+      localStorage.setItem('cute_friend_like_'+code, n);
+      document.getElementById('likeNum_'+code).innerText = n;
+      showLikeAnim();
+    }
+    function showLikeAnim() {
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '40%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffe6a6a0';
+      div.style.padding = '6vw 8vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:10vw;'>  ✨</div><div style='font-size:5vw;color:#ffb300;margin-bottom:2vw;'>点赞成功！</div>`;
+      document.body.appendChild(div);
+      setTimeout(()=>{div.remove();}, 1200);
+    }
+    // ===== 好友互访 =====
+    function visitFriend(code) {
+      let friends = getFriends();
+      let friend = friends.find(f=>f.code===code);
+      let div = document.createElement('div');
+      div.id = 'visitFriendDiv';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      let html = `<div style='font-size:6vw;color:#039be5;margin-bottom:2vw;'>${friend.nickname||'好友'}的宠物乐园</div>`;
+      html += `<div style='font-size:5vw;margin-bottom:2vw;'>Lv.${friend.level} | 装饰${friend.deco}</div>`;
+      html += `<div style='font-size:8vw;'>🐾</div>`;
+      html += `<div style='font-size:4vw;color:#ffb300;margin-bottom:2vw;'>签名：${friend.sign||'这个宠物很可爱，什么都没写~'}</div>`;
+      html += `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#039be5;margin-top:2vw;' onclick='closeVisitFriend()'>关闭</button>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+    }
+    function closeVisitFriend() {
+      let div = document.getElementById('visitFriendDiv');
+      if(div) div.remove();
+    }
+    // 宠物签名
+    function getPetSign() {
+      return localStorage.getItem('cute_pet_sign')||'';
+    }
+    function setPetSign() {
+      let old = getPetSign();
+      let sign = prompt('设置你的宠物签名（最多20字）', old);
+      if(sign!==null) {
+        sign = sign.trim().slice(0,20);
+        localStorage.setItem('cute_pet_sign', sign);
+        showPetSign();
+      }
+    }
+    function showPetSign() {
+      let sign = getPetSign();
+      let signDiv = document.getElementById('petSignDiv');
+      if(signDiv) {
+      signDiv.innerHTML = `签名：${sign||'这个宠物很可爱，什么都没写~'}`;
+      }
+    }
+    // 页面加载时显示签名
+    showPetSign();
+    // 拼图小游戏
+    function startPuzzleGame() {
+      if(!checkMiniGameLimit('puzzle')) return;
+      closeMiniGameMenu();
+      let gameDiv = document.createElement('div');
+      gameDiv.id = 'puzzleGameDiv';
+      gameDiv.style.position = 'fixed';
+      gameDiv.style.left = '50%';
+      gameDiv.style.top = '50%';
+      gameDiv.style.transform = 'translate(-50%,-50%)';
+      gameDiv.style.background = '#fff';
+      gameDiv.style.borderRadius = '4vw';
+      gameDiv.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      gameDiv.style.padding = '2vw';
+      gameDiv.style.zIndex = 9999;
+      gameDiv.style.textAlign = 'center';
+      // 关卡选择
+      let levelBtns = '';
+      for(let n=3;n<=5;n++) {
+        levelBtns += `<button class='cute-btn' style='font-size:3vw;margin:1vw 1vw 2vw 1vw;padding:1vw 3vw;${window.puzzleLevel===n?'background:#ffb300;color:#fff;':''}' onclick='setPuzzleLevel(${n})'>${n}x${n}</button>`;
+      }
+      gameDiv.innerHTML = `
+        <div id='puzzleTimeBar' style='width:90%;height:2vw;background:#ffe6a6;border-radius:1vw;margin:1vw auto 2vw auto;position:relative;overflow:hidden;'>
+          <div id='puzzleTimeBarInner' style='height:100%;width:100%;background:linear-gradient(90deg,#ffb300,#ffe6a6);border-radius:1vw;transition:width 0.2s;'></div>
+          <span id='puzzleTimeText' style='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2vw;color:#ffb300;font-weight:bold;'></span>
+        </div>
+        <div style='font-size:4vw;color:#43a047;margin-bottom:1vw;'>选择关卡：${levelBtns}</div>
+        <div style='font-size:5vw;color:#ff69b4;margin-bottom:2vw;'>拼图小游戏</div>
+        <div style='position:relative;width:70vw;max-width:300px;height:70vw;max-height:300px;margin:auto;'>
+          <canvas id='puzzleCanvas' width='300' height='300' style='width:100%;height:100%;background:#e3f2fd;border-radius:2vw;box-shadow:0 0 1vw #b6e6ff;'></canvas>
+          <button id='puzzleSubmitBtn' class='cute-btn' style='position:absolute;right:0;bottom:-12vw;font-size:3.5vw;padding:1vw 3vw;background:#ffb300;color:#fff;z-index:10;' onclick='submitPuzzle()'>提交</button>
+        </div>
+        <button class='cute-btn' style='font-size:4vw;background:#eee;color:#039be5;margin-top:2vw;' onclick='closePuzzleGame()'>返回</button>
+      `;
+      document.body.appendChild(gameDiv);
+      if(!window.puzzleLevel) window.puzzleLevel = 3;
+      initPuzzleGame();
+      window.puzzleTimeLeft = 30;
+      updatePuzzleTimeBar();
+      if(window.puzzleTimer) clearInterval(window.puzzleTimer);
+      window.puzzleTimer = setInterval(()=>{
+        window.puzzleTimeLeft--;
+        updatePuzzleTimeBar();
+        if(window.puzzleTimeLeft<=0) {
+          clearInterval(window.puzzleTimer);
+          window.puzzleTimer=null;
+          setTimeout(()=>{ showPuzzleTimeOver(); }, 300);
+        }
+      },1000);
+      incMiniGameLimit('puzzle');
+    }
+    function updatePuzzleTimeBar() {
+      let bar = document.getElementById('puzzleTimeBarInner');
+      let txt = document.getElementById('puzzleTimeText');
+      if(bar && typeof window.puzzleTimeLeft !== 'undefined') bar.style.width = (100*window.puzzleTimeLeft/30)+'%';
+      if(txt && typeof window.puzzleTimeLeft !== 'undefined') txt.innerText = window.puzzleTimeLeft+'s';
+    }
+    function submitPuzzle() {
+      if(isPuzzleLooseWin() || isPuzzleCornerWin() || isPuzzleWinIgnoreEmpty()) {
+        showPuzzleWin();
+      } else {
+        let div = document.createElement('div');
+        div.style.position = 'fixed';
+        div.style.left = '50%';
+        div.style.top = '40%';
+        div.style.transform = 'translate(-50%,-50%)';
+        div.style.background = '#fff';
+        div.style.borderRadius = '4vw';
+        div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+        div.style.padding = '6vw 8vw';
+        div.style.zIndex = 9999;
+        div.style.textAlign = 'center';
+        div.innerHTML = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>还未拼对哦~</div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='this.parentNode.remove()'>确定</button>`;
+        document.body.appendChild(div);
+      }
+    }
+    function isPuzzleWinIgnoreEmpty() {
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      let emptyVal = N*N-1;
+      for(let i=0;i<N*N;i++) {
+        if(i===emptyVal) continue;
+        if(puzzleGame.arr[i]!==i) return false;
+      }
+      return true;
+    }
+    // 切换关卡
+    function setPuzzleLevel(n) {
+      window.puzzleLevel = n;
+      let div = document.getElementById('puzzleGameDiv');
+      if(div) div.remove();
+      startPuzzleGame();
+    }
+    function closePuzzleGame() {
+      let gameDiv = document.getElementById('puzzleGameDiv');
+      if(gameDiv) gameDiv.remove();
+      if(window.puzzleTimer) { clearInterval(window.puzzleTimer); window.puzzleTimer=null; }
+    }
+    function showPuzzleTimeOver() {
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '40%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '6vw 8vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>时间到！</div><div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>本轮拼图已结束</div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closePuzzleGame();this.parentNode.remove()'>确定</button>`;
+      document.body.appendChild(div);
+      incMiniGameLimit('puzzle');
+    }
+    // 拼图游戏逻辑（3x3滑块拼图）
+    let puzzleGame = null;
+    function initPuzzleGame() {
+      const canvas = document.getElementById('puzzleCanvas');
+      const ctx = canvas.getContext('2d');
+      // 生成拼图数据
+      let img = new window.Image();
+      img.src = pets[currentPet].img;
+      img.onload = function() {
+        let N = window.puzzleLevel||3;
+        let arr = [];
+        for(let i=0;i<N*N;i++) arr.push(i);
+        arr = shuffle(arr);
+        puzzleGame = {
+          arr,
+          empty: arr.indexOf(N*N-1),
+          img,
+          moves: 0,
+          dragging: false,
+          dragIdx: null,
+          dragOffset: {x:0, y:0},
+          dragPos: {x:0, y:0},
+          N
+        };
+        drawPuzzleGame();
+        // 拖拽事件
+        canvas.addEventListener('mousedown', puzzleDragStart);
+        canvas.addEventListener('touchstart', puzzleDragStart);
+        window.addEventListener('mousemove', puzzleDragMove);
+        window.addEventListener('touchmove', puzzleDragMove);
+        window.addEventListener('mouseup', puzzleDragEnd);
+        window.addEventListener('touchend', puzzleDragEnd);
+      };
+    }
+    function shuffle(a) {
+      for(let i=a.length-1;i>0;i--) {
+        let j = Math.floor(Math.random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    }
+    function drawPuzzleGame() {
+      const canvas = document.getElementById('puzzleCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      let N = puzzleGame.N||3;
+      let size = 300/N;
+      for(let i=0;i<N*N;i++) {
+        let val = puzzleGame.arr[i];
+        if(puzzleGame.dragging && i===puzzleGame.dragIdx) continue;
+        if(val===N*N-1) continue;
+        let sx = (val%N)*size, sy = Math.floor(val/N)*size;
+        let dx = (i%N)*size, dy = Math.floor(i/N)*size;
+        ctx.drawImage(puzzleGame.img, sx,sy,size,size, dx,dy,size,size);
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(dx,dy,size,size);
+      }
+      // 拖拽中的拼块
+      if(puzzleGame.dragging && puzzleGame.dragIdx!==null) {
+        let val = puzzleGame.arr[puzzleGame.dragIdx];
+        if(val!==(N*N-1)) {
+          let sx = (val%N)*size, sy = Math.floor(val/N)*size;
+          let {x, y} = puzzleGame.dragPos;
+          x -= puzzleGame.dragOffset.x;
+          y -= puzzleGame.dragOffset.y;
+          ctx.globalAlpha = 0.7;
+          ctx.drawImage(puzzleGame.img, sx,sy,size,size, x, y, size, size);
+          ctx.strokeStyle = '#ffb300';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(x, y, size, size);
+          ctx.globalAlpha = 1;
+        }
+      }
+    }
+    function getPuzzleIdxByPos(x, y) {
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      let size = 300/N;
+      let col = Math.floor(x/size), row = Math.floor(y/size);
+      if(col<0||col>=N||row<0||row>=N) return null;
+      return row*N+col;
+    }
+    function puzzleDragStart(e) {
+      let canvas = document.getElementById('puzzleCanvas');
+      let rect = canvas.getBoundingClientRect();
+      let x = (e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+      let y = (e.touches?e.touches[0].clientY:e.clientY)-rect.top;
+      let idx = getPuzzleIdxByPos(x, y);
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      if(idx!==null && puzzleGame.arr[idx]!==(N*N-1)) {
+        puzzleGame.dragging = true;
+        puzzleGame.dragIdx = idx;
+        let size = 300/N;
+        puzzleGame.dragOffset = {x: x-(idx%N)*size, y: y-Math.floor(idx/N)*size};
+        puzzleGame.dragPos = {x, y};
+      }
+    }
+    function puzzleDragMove(e) {
+      if(!puzzleGame||!puzzleGame.dragging) return;
+      let canvas = document.getElementById('puzzleCanvas');
+      let rect = canvas.getBoundingClientRect();
+      let x = (e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+      let y = (e.touches?e.touches[0].clientY:e.clientY)-rect.top;
+      puzzleGame.dragPos = {x, y};
+      drawPuzzleGame();
+    }
+    function puzzleDragEnd(e) {
+      if(!puzzleGame||!puzzleGame.dragging) return;
+      let canvas = document.getElementById('puzzleCanvas');
+      let rect = canvas.getBoundingClientRect();
+      let x = (e.changedTouches?e.changedTouches[0].clientX:e.clientX)-rect.left;
+      let y = (e.changedTouches?e.changedTouches[0].clientY:e.clientY)-rect.top;
+      let fromIdx = puzzleGame.dragIdx;
+      let toIdx = getPuzzleIdxByPos(x, y);
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      if(toIdx!==null && fromIdx!==toIdx) {
+        [puzzleGame.arr[fromIdx], puzzleGame.arr[toIdx]] = [puzzleGame.arr[toIdx], puzzleGame.arr[fromIdx]];
+        puzzleGame.empty = puzzleGame.arr.indexOf(N*N-1);
+          puzzleGame.moves++;
+          drawPuzzleGame();
+      } else {
+        drawPuzzleGame();
+        }
+      puzzleGame.dragging = false;
+      puzzleGame.dragIdx = null;
+    }
+    function isPuzzleWin() {
+      // 宽松判定优先
+      if(isPuzzleLooseWin()) return true;
+      // 角块判定
+      if(isPuzzleCornerWin()) return true;
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      let emptyVal = N*N-1;
+      for(let i=0;i<N*N;i++) {
+        if(puzzleGame.arr[i]!==i && puzzleGame.arr[i]!==emptyVal && i!==emptyVal) return false;
+      }
+      return true;
+    }
+    function showPuzzleWin() {
+      let bag = getBag();
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      let coinReward = N===3?20 : N===4?40 : 60;
+      addCoin(coinReward);
+      showCoinChange(coinReward);
+      let msg = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>拼图成功！</div><div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>奖励：+${coinReward}厘普币</div>`;
+      if(!bag['deco_bow']) {
+        bag['deco_bow'] = {name:'蝴蝶结', emoji:'🎀', count:1};
+        saveBag(bag);
+        msg += `<div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>获得蝴蝶结装饰！</div>`;
+      } else {
+        addExp(10);
+        savePetStatus();
+        msg += `<div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>经验+10</div>`;
+      }
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '40%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '6vw 8vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = msg + `<button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closePuzzleGame();this.parentNode.remove()'>返回</button>`;
+      document.body.appendChild(div);
+      incMiniGameLimit('puzzle');
+    }
+    // 神秘乐园小游戏（简单星星收集）
+    function showMysteryGame() {
+      let gameDiv = document.createElement('div');
+      gameDiv.id = 'mysteryGameDiv';
+      gameDiv.style.position = 'fixed';
+      gameDiv.style.left = '50%';
+      gameDiv.style.top = '50%';
+      gameDiv.style.transform = 'translate(-50%,-50%)';
+      gameDiv.style.background = '#fff';
+      gameDiv.style.borderRadius = '4vw';
+      gameDiv.style.boxShadow = '0 0 2vw #d1b3ff';
+      gameDiv.style.padding = '2vw';
+      gameDiv.style.zIndex = 9999;
+      gameDiv.style.textAlign = 'center';
+      gameDiv.innerHTML = `
+        <div style='font-size:5vw;color:#8e24aa;margin-bottom:2vw;'>神秘乐园：星星收集</div>
+        <canvas id='mysteryCanvas' width='300' height='300' style='width:70vw;max-width:300px;height:70vw;max-height:300px;background:#ede7f6;border-radius:2vw;box-shadow:0 0 1vw #d1b3ff;'></canvas><br>
+        <button class='cute-btn' style='font-size:4vw;background:#eee;color:#8e24aa;margin-top:2vw;' onclick='closeMysteryGame()'>返回</button>
+      `;
+      document.body.appendChild(gameDiv);
+      initMysteryGame();
+    }
+    function closeMysteryGame() {
+      let gameDiv = document.getElementById('mysteryGameDiv');
+      if(gameDiv) gameDiv.remove();
+    }
+    // 神秘乐园小游戏逻辑
+    let mysteryGame = null;
+    function initMysteryGame() {
+      const canvas = document.getElementById('mysteryCanvas');
+      const ctx = canvas.getContext('2d');
+      mysteryGame = {score:0, stars:[], t:0, running:true};
+      for(let i=0;i<5;i++) mysteryGame.stars.push({x:Math.random()*260+20, y:Math.random()*260+20, caught:false});
+      drawMysteryGame();
+      canvas.addEventListener('click', mysteryClick);
+      canvas.addEventListener('touchend', mysteryClick);
+      setTimeout(()=>{mysteryGame.running=false; showMysteryWin();}, 8000);
+    }
+    function drawMysteryGame() {
+      const canvas = document.getElementById('mysteryCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      for(let s of mysteryGame.stars) {
+        if(!s.caught) {
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, 18, 0, Math.PI*2);
+          ctx.fillStyle = '#ffd600';
+          ctx.shadowColor = '#ffb300';
+          ctx.shadowBlur = 10;
+          ctx.fill();
+          ctx.font = '22px serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillStyle = '#ffb300';
+          ctx.fillText('⭐', s.x, s.y+2);
+          ctx.restore();
+        }
+      }
+      ctx.save();
+      ctx.font = 'bold 20px sans-serif';
+      ctx.fillStyle = '#8e24aa';
+      ctx.fillText('得分: '+mysteryGame.score, 60, 30);
+      ctx.restore();
+    }
+    function mysteryClick(e) {
+      let canvas = document.getElementById('mysteryCanvas');
+      let rect = canvas.getBoundingClientRect();
+      let x = (e.touches?e.touches[0].clientX:e.clientX)-rect.left;
+      let y = (e.touches?e.touches[0].clientY:e.clientY)-rect.top;
+      for(let s of mysteryGame.stars) {
+        if(!s.caught && Math.abs(x-s.x)<22 && Math.abs(y-s.y)<22) {
+          s.caught = true;
+          mysteryGame.score++;
+          drawMysteryGame();
+        }
+      }
+    }
+    function showMysteryWin() {
+      let score = mysteryGame.score;
+      let bag = getBag();
+      let coinReward = score>=4?16:score>=2?8:2;
+      addCoin(coinReward);
+      showCoinChange(coinReward);
+      if(score>=4 && !bag['deco_magic']) {
+        bag['deco_magic'] = {name:'魔法星星', emoji:'🌟', count:1};
+        saveBag(bag);
+        showRewardAnim('神秘乐园奖励：获得魔法星星装饰！');
+      } else {
+        addExp(score*2);
+        savePetStatus();
+        showRewardAnim('神秘乐园奖励：经验+'+(score*2)+'！');
+      }
+      closeMysteryGame();
+    }
+    // ===== 自动存档钩子 =====
+    window.addEventListener('beforeunload', function() {
+      // 关键数据全量保存（本地存储已实时保存，这里兜底）
+      savePetStatus && savePetStatus();
+      saveBag && saveBag(getBag());
+      savePetDeco && savePetDeco();
+      saveSignData && saveSignData(getSignData());
+      saveTaskData && saveTaskData(getTaskData());
+      saveFriends && saveFriends(getFriends());
+      saveAchieveData && saveAchieveData(getAchieveData());
+    });
+    // 漫画故事弹窗
+    function openComicStory() {
+      let idx = Math.floor(Math.random()*storyList.length);
+      showComicStory(idx);
+    }
+    function showComicStory(idx) {
+      let div = document.getElementById('comicStoryDiv');
+      if(!div) {
+        div = document.createElement('div');
+        div.id = 'comicStoryDiv';
+        div.style.position = 'fixed';
+        div.style.left = '50%';
+        div.style.top = '50%';
+        div.style.transform = 'translate(-50%,-50%)';
+        div.style.background = '#fff';
+        div.style.borderRadius = '4vw';
+        div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+        div.style.padding = '5vw 6vw';
+        div.style.zIndex = 9999;
+        div.style.textAlign = 'center';
+        div.style.width = '90vw';
+        div.style.maxWidth = '420px';
+        document.body.appendChild(div);
+      }
+      div.innerHTML = `
+        <div style='font-size:6vw;margin-bottom:2vw;color:#43a047;'>故事</div>
+        <div style='font-size:4vw;color:#888;line-height:1.7;margin-bottom:3vw;text-align:left;'>${storyList[idx]}</div>
+        <button class='cute-btn' style='font-size:4vw;background:#b6e6ff;color:#039be5;margin-right:2vw;' onclick='showComicStory(((${idx}+1)%storyList.length))'>换一个</button>
+        <button class='cute-btn' style='font-size:4vw;background:#eee;color:#43a047;' onclick='closeComicStory()'>关闭</button>
+      `;
+    }
+    function closeComicStory() {
+      let div = document.getElementById('comicStoryDiv');
+      if(div) div.remove();
+    }
+    // ========== 厘普币全局逻辑 ==========
+    function getCoin() {
+      return parseInt(localStorage.getItem('cute_coin')||'0');
+    }
+    function setCoin(val) {
+      localStorage.setItem('cute_coin', val);
+      updateCoinBar();
+    }
+    function addCoin(val) {
+      let old = getCoin();
+      let now = old + val;
+      setCoin(now);
+      showCoinChange(val);
+    }
+    function updateCoinBar() {
+      document.getElementById('coinNum').innerText = getCoin();
+    }
+    function showCoinChange(val) {
+      let bar = document.getElementById('coinBar');
+      let anim = document.createElement('span');
+      anim.style.position = 'absolute';
+      anim.style.right = '2vw';
+      anim.style.top = '0vw';
+      anim.style.fontSize = '4vw';
+      anim.style.color = val>0?'#ffb300':'#888';
+      anim.style.fontWeight = 'bold';
+      anim.style.pointerEvents = 'none';
+      anim.style.transition = 'all 1.2s cubic-bezier(.4,2,.6,1)';
+      anim.innerText = (val>0?'+':'')+val;
+      bar.appendChild(anim);
+      setTimeout(()=>{
+        anim.style.transform = 'translateY(-3vw) scale(1.3)';
+        anim.style.opacity = 0;
+      }, 50);
+      setTimeout(()=>{anim.remove();}, 1200);
+    }
+    // 页面加载时刷新币栏
+    updateCoinBar();
+    // ====== 抓娃娃机限时与进度条 ======
+    let clawTime = 30; // 秒
+    let clawTimer = null;
+    let clawTimeLeft = clawTime;
+    function startClawMachine() {
+      if(!checkMiniGameLimit('claw')) return;
+      closeMiniGameMenu();
+      let gameDiv = document.createElement('div');
+      gameDiv.id = 'clawGameDiv';
+      gameDiv.style.position = 'fixed';
+      gameDiv.style.left = '50%';
+      gameDiv.style.top = '50%';
+      gameDiv.style.transform = 'translate(-50%,-50%)';
+      gameDiv.style.background = '#fff';
+      gameDiv.style.borderRadius = '4vw';
+      gameDiv.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      gameDiv.style.padding = '2vw';
+      gameDiv.style.zIndex = 9999;
+      gameDiv.style.textAlign = 'center';
+      gameDiv.innerHTML = `
+        <div id='clawTimeBar' style='width:90%;height:2vw;background:#ffe6a6;border-radius:1vw;margin:1vw auto 2vw auto;position:relative;overflow:hidden;'>
+          <div id='clawTimeBarInner' style='height:100%;width:100%;background:linear-gradient(90deg,#ffb300,#ffe6a6);border-radius:1vw;transition:width 0.2s;'></div>
+          <span id='clawTimeText' style='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:2vw;color:#ffb300;font-weight:bold;'></span>
+        </div>
+        <div style='font-size:5vw;color:#ff69b4;margin-bottom:2vw;'>抓娃娃机</div>
+        <canvas id='clawCanvas' width='320' height='420' style='width:80vw;max-width:320px;height:60vw;max-height:420px;background:#e3f2fd;border-radius:2vw;box-shadow:0 0 1vw #b6e6ff;'></canvas><br>
+        <button class='cute-btn' style='font-size:4vw;margin-top:2vw;' id='clawStartBtn' onclick='clawStart()'>开始</button>
+        <button class='cute-btn' style='font-size:4vw;background:#eee;color:#039be5;margin-top:2vw;' onclick='closeClawGame()'>返回</button>
+      `;
+      document.body.appendChild(gameDiv);
+      initClawGame();
+      clawTimeLeft = clawTime;
+      updateClawTimeBar();
+      if(clawTimer) clearInterval(clawTimer);
+      clawTimer = setInterval(()=>{
+        clawTimeLeft--;
+        updateClawTimeBar();
+        if(clawTimeLeft<=0) {
+          clearInterval(clawTimer);
+          clawTimer=null;
+          setTimeout(()=>{showClawGameOver();}, 300);
+        }
+      },1000);
+    }
+    function updateClawTimeBar() {
+      let bar = document.getElementById('clawTimeBarInner');
+      let txt = document.getElementById('clawTimeText');
+      if(bar) bar.style.width = (100*clawTimeLeft/clawTimeBar.clawTime)+'%';
+      if(txt) txt.innerText = clawTimeLeft+'s';
+    }
+    function showClawGameOver() {
+      let div = document.createElement('div');
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '40%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '6vw 8vw';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>时间到！</div><div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>本轮抓娃娃机已结束</div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='closeClawGame();this.parentNode.remove()'>确定</button>`;
+      document.body.appendChild(div);
+    }
+    // 关闭时清理定时器
+    function closeClawGame() {
+      let gameDiv = document.getElementById('clawGameDiv');
+      if(gameDiv) gameDiv.remove();
+      if(clawTimer) { clearInterval(clawTimer); clawTimer=null; }
+    }
+    // 计算币奖励：越小越多，最小size奖励28，最大size奖励6
+    function getDollCoin(size) {
+      let minS=16,maxS=40,minC=28,maxC=6;
+      size=Math.max(minS,Math.min(maxS,size));
+      return Math.round(minC+(maxC-minC)*(size-minS)/(maxS-minS));
+    }
+    // ========== 小游戏每日次数限制 ==========
+    function getMiniGameLimit() {
+      let data = JSON.parse(localStorage.getItem('cute_mini_limit')||'{}');
+      let today = new Date().toISOString().slice(0,10);
+      if(data.date!==today) data = {date:today, claw:0, jump:0, puzzle:0};
+      return data;
+    }
+    function saveMiniGameLimit(data) {
+      localStorage.setItem('cute_mini_limit', JSON.stringify(data));
+    }
+    function checkMiniGameLimit(type) {
+      let data = getMiniGameLimit();
+      if(data[type]>=20) {
+        let msg = type==='claw'?'抓娃娃机':type==='jump'?'跳跳乐':'拼图';
+        let div = document.createElement('div');
+        div.style.position = 'fixed';
+        div.style.left = '50%';
+        div.style.top = '40%';
+        div.style.transform = 'translate(-50%,-50%)';
+        div.style.background = '#fff';
+        div.style.borderRadius = '4vw';
+        div.style.boxShadow = '0 0 2vw #ffb6e6a0';
+        div.style.padding = '6vw 8vw';
+        div.style.zIndex = 9999;
+        div.style.textAlign = 'center';
+        div.innerHTML = `<div style='font-size:6vw;color:#ffb300;margin-bottom:2vw;'>${msg}今日已达上限</div><div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>每天最多可玩10次，明天再来吧！</div><button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='this.parentNode.remove()'>确定</button>`;
+        document.body.appendChild(div);
+        return false;
+      }
+      return true;
+    }
+    function incMiniGameLimit(type) {
+      let data = getMiniGameLimit();
+      data[type] = (data[type]||0)+1;
+      saveMiniGameLimit(data);
+    }
+    // 右侧边栏添加"小店"按钮
+    let sideSignArea = document.getElementById('sideSignArea');
+    if(sideSignArea) {
+      let shopBtn = document.createElement('button');
+      shopBtn.className = 'cute-btn';
+      shopBtn.style = 'font-size:3.2vw;padding:1.5vw 3vw;background:#ffb300;color:#fff;';
+      shopBtn.innerText = '小店';
+      shopBtn.onclick = openShop;
+      sideSignArea.appendChild(shopBtn);
+    }
+    // ========== 小店弹窗 ==========
+    const shopFoods = [
+      {key:'food_biscuit', name:'宠物饼干', emoji:'🍪', price:8, hunger:15, mood:3, exp:2},
+      {key:'food_fish', name:'美味小鱼', emoji:'🐟', price:18, hunger:30, mood:6, exp:5},
+      {key:'food_carrot', name:'胡萝卜条', emoji:'🥕', price:12, hunger:20, mood:4, exp:3},
+      {key:'food_cake', name:'蛋糕卷', emoji:'🍰', price:28, hunger:40, mood:10, exp:8},
+      {key:'food_berry', name:'浆果果冻', emoji:'🫐', price:22, hunger:25, mood:12, exp:6},
+      {key:'food_milk', name:'牛奶', emoji:'🥛', price:14, hunger:18, mood:7, exp:3},
+      {key:'food_egg', name:'煎蛋', emoji:'🍳', price:16, hunger:22, mood:5, exp:4},
+      {key:'food_sandwich', name:'三明治', emoji:'🥪', price:20, hunger:28, mood:8, exp:6},
+      {key:'food_burger', name:'汉堡', emoji:'🍔', price:26, hunger:35, mood:10, exp:7},
+      {key:'food_icecream', name:'冰淇淋', emoji:'🍦', price:18, hunger:15, mood:15, exp:5},
+      {key:'food_sushi', name:'寿司', emoji:'🍣', price:24, hunger:30, mood:9, exp:7},
+      {key:'food_corn', name:'玉米', emoji:'🌽', price:13, hunger:16, mood:5, exp:3},
+      {key:'food_grape', name:'葡萄', emoji:'🍇', price:15, hunger:14, mood:8, exp:4}
+    ];
+    const shopDecos = [
+      {key:'deco_hat', name:'可爱帽子', emoji:'🎩', price:30},
+      {key:'deco_glass', name:'可爱眼镜', emoji:'👓', price:38},
+      {key:'deco_scarf', name:'可爱围巾', emoji:'🧣', price:32},
+      {key:'deco_bow', name:'蝴蝶结', emoji:'🎀', price:40},
+      {key:'deco_hairpin', name:'发卡', emoji:'💮', price:36},
+      {key:'deco_crown', name:'小皇冠', emoji:'👑', price:60},
+      {key:'deco_earring', name:'耳环', emoji:'🦻', price:28},
+      {key:'deco_necklace', name:'项链', emoji:'📿', price:34},
+      {key:'deco_strap', name:'背带', emoji:'🎒', price:26},
+      {key:'deco_cape', name:'披风', emoji:'🦸', price:48},
+      {key:'deco_magic_hat', name:'魔法帽', emoji:'🎩', price:55},
+      {key:'deco_mask', name:'口罩', emoji:'😷', price:22},
+      {key:'deco_bell', name:'铃铛', emoji:'🔔', price:30},
+      {key:'deco_flower', name:'花环', emoji:'🌼', price:38},
+      {key:'deco_eye_patch', name:'眼罩', emoji:'🦯', price:20}
+    ];
+    function openShop(pageType = 'food', pageIdx = 0) {
+      let div = document.getElementById('shopDiv');
+      if(div) div.remove(); // 只保留一个窗口
+      div = document.createElement('div');
+      div.id = 'shopDiv';
+      div.style.position = 'fixed';
+      div.style.right = '2vw';
+      div.style.top = '18vh';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #ffb30055';
+      div.style.padding = '0';
+      div.style.zIndex = 9999;
+      div.style.textAlign = 'center';
+      div.style.width = '80vw';
+      div.style.maxWidth = '340px';
+      div.style.cursor = 'grab';
+      div.style.overflow = 'hidden';
+      div.style.maxHeight = '80vh';
+      // 分页参数
+      const pageSize = 6;
+      let foods = shopFoods;
+      let decos = shopDecos;
+      let foodPages = Math.ceil(foods.length/pageSize);
+      let decoPages = Math.ceil(decos.length/pageSize);
+      let isFood = pageType==='food';
+      let curList = isFood ? foods : decos;
+      let curPages = isFood ? foodPages : decoPages;
+      let curPage = Math.max(0, Math.min(pageIdx, curPages-1));
+      // 拖动条和关闭按钮
+      let html = `<div id='shopDragBar' style='width:100%;height:7vw;cursor:grab;position:absolute;left:0;top:0;z-index:10;'></div>`;
+      html += `<button onclick='closeShop()' style='position:absolute;top:1vw;right:2vw;z-index:20;background:#ffb300;color:#fff;border:none;border-radius:50%;width:8vw;height:8vw;font-size:5vw;box-shadow:0 0 1vw #ffb30055;cursor:pointer;'>×</button>`;
+      // 内容区
+      html += `<div id='shopContent' style='padding:5vw 6vw 3vw 6vw;overflow-y:auto;max-height:72vh;scroll-behavior:smooth;'>`;
+      html += `<div style='font-size:6vw;margin-bottom:2vw;color:#ffb300;'>小店</div>`;
+      html += `<div style='font-size:4vw;color:#43a047;margin-bottom:2vw;'>用厘普币兑换食物和装扮</div>`;
+      // 分页tab
+      html += `<div style='display:flex;justify-content:center;margin-bottom:2vw;'>
+        <button class='cute-btn' style='font-size:3.5vw;padding:1vw 3vw;margin:0 2vw;${isFood?'background:#ffb300;color:#fff;':'background:#eee;color:#43a047;'}' onclick='openShop("food",0)'>食物区</button>
+        <button class='cute-btn' style='font-size:3.5vw;padding:1vw 3vw;margin:0 2vw;${!isFood?'background:#ffb300;color:#fff;':'background:#eee;color:#43a047;'}' onclick='openShop("deco",0)'>装扮区</button>
+      </div>`;
+      // 商品分页
+      html += `<div style='display:flex;flex-wrap:wrap;justify-content:center;'>`;
+      let start = curPage*pageSize, end = Math.min(curList.length, start+pageSize);
+      for(let i=start;i<end;i++) {
+        let item = curList[i];
+        html += `<div style='margin:2vw 2vw 4vw 2vw;text-align:center;width:36%;min-width:90px;'>
+          <div style='font-size:7vw;'>${item.emoji}</div>
+          <div style='font-size:3.5vw;color:#ffb300;'>${item.name}</div>
+          <div style='font-size:3vw;color:#888;'>${item.price} <svg viewBox=\"0 0 40 40\" width=\"18\" height=\"18\" style=\"vertical-align:middle;\"><circle cx=\"20\" cy=\"20\" r=\"18\" fill=\"#ffe6a6\" stroke=\"#ffb300\" stroke-width=\"3\"/><ellipse cx=\"20\" cy=\"20\" rx=\"13\" ry=\"13\" fill=\"#fffde6\"/><text x=\"20\" y=\"26\" text-anchor=\"middle\" font-size=\"18\" font-family=\"Comic Sans MS,微软雅黑\" fill=\"#ffb300\" font-weight=\"bold\">S</text></svg></div>
+          <button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;margin-top:1vw;' onclick='${isFood?`buyShopFood(\"${item.key}\")`:`buyShopDeco(\"${item.key}\")`}'>兑换</button>
+        </div>`;
+      }
+      html += `</div>`;
+      // 分页按钮
+      html += `<div style='margin:2vw 0 0 0;display:flex;justify-content:center;gap:4vw;'>`;
+      html += `<button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;${curPage===0?'background:#eee;color:#bbb;':'background:#ffb300;color:#fff;'}' ${curPage===0?'disabled':''} onclick='openShop("${pageType}",${curPage-1})'>上一页</button>`;
+      html += `<span style='font-size:3.5vw;color:#888;align-self:center;'>${curPage+1}/${curPages}</span>`;
+      html += `<button class='cute-btn' style='font-size:3vw;padding:1vw 3vw;${curPage===curPages-1?'background:#eee;color:#bbb;':'background:#ffb300;color:#fff;'}' ${curPage===curPages-1?'disabled':''} onclick='openShop("${pageType}",${curPage+1})'>下一页</button>`;
+      html += `</div>`;
+      html += `</div>`;
+      div.innerHTML = html;
+      document.body.appendChild(div);
+      // 拖动逻辑（同前）
+      let dragBar = div.querySelector('#shopDragBar');
+      let dragging = false, startX=0, startY=0, origX=0, origY=0;
+      function getPx(val) { return Number(String(val).replace('px','')); }
+      function onDragStart(e) {
+        dragging = true;
+        div.style.transition = 'none';
+        if(e.touches) {
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+        } else {
+          startX = e.clientX;
+          startY = e.clientY;
+        }
+        origX = getPx(div.style.left||'50vw');
+        origY = getPx(div.style.top||'30vh');
+        document.body.style.userSelect = 'none';
+      }
+      function onDragMove(e) {
+        if(!dragging) return;
+        let x, y;
+        if(e.touches) {
+          x = e.touches[0].clientX;
+          y = e.touches[0].clientY;
+        } else {
+          x = e.clientX;
+          y = e.clientY;
+        }
+        let dx = x - startX, dy = y - startY;
+        let left = (div.offsetLeft + dx);
+        let top = (div.offsetTop + dy);
+        div.style.left = left + 'px';
+        div.style.top = top + 'px';
+        div.style.right = '';
+        div.style.bottom = '';
+        startX = x; startY = y;
+      }
+      function onDragEnd(e) {
+        dragging = false;
+        document.body.style.userSelect = '';
+      }
+      dragBar.addEventListener('mousedown', onDragStart);
+      dragBar.addEventListener('touchstart', onDragStart);
+      window.addEventListener('mousemove', onDragMove);
+      window.addEventListener('touchmove', onDragMove);
+      window.addEventListener('mouseup', onDragEnd);
+      window.addEventListener('touchend', onDragEnd);
+      // 平滑滚动到顶部
+      setTimeout(()=>{
+        let content = document.getElementById('shopContent');
+        if(content) content.scrollTo({top:0,behavior:'smooth'});
+      }, 50);
+    }
+    function closeShop() {
+      let div = document.getElementById('shopDiv');
+      if(div) div.remove();
+    }
+    function buyShopFood(key) {
+      let food = shopFoods.find(f=>f.key===key);
+      if(!food) return;
+      if(getCoin()<food.price) { showRewardAnim('币不足！'); return; }
+      addCoin(-food.price);
+      let bag = getBag();
+      if(!bag[key]) bag[key] = {name:food.name, emoji:food.emoji, count:1};
+      else bag[key].count++;
+      saveBag(bag);
+      showRewardAnim(`兑换${food.name}成功！`);
+      updateCoinBar();
+    }
+    function buyShopDeco(key) {
+      let deco = shopDecos.find(d=>d.key===key);
+      if(!deco) return;
+      if(getCoin()<deco.price) { showRewardAnim('币不足！'); return; }
+      addCoin(-deco.price);
+      let bag = getBag();
+      if(!bag[key]) bag[key] = {name:deco.name, emoji:deco.emoji, count:1};
+      else bag[key].count++;
+      saveBag(bag);
+      showRewardAnim(`兑换${deco.name}成功！`);
+      updateCoinBar();
+    }
+    function isPuzzleCornerWin() {
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      let arr = puzzleGame.arr;
+      let emptyVal = N*N-1;
+      // 角块在原图中的索引
+      let idxLU = 0;         // 左上
+      let idxRU = N-1;       // 右上
+      let idxLD = (N-1)*N;   // 左下
+      let idxRD = N*N-1;     // 右下（通常是空白块）
+      // 当前拼图中四角的块编号
+      let curLU = arr[0];
+      let curRU = arr[N-1];
+      let curLD = arr[(N-1)*N];
+      let curRD = arr[N*N-1];
+      // 只要四角块分别在四角（非空白角块不能在空白位）
+      // 允许空白块在右下角
+      let okLU = (curLU === idxLU);
+      let okRU = (curRU === idxRU);
+      let okLD = (curLD === idxLD);
+      let okRD = (curRD === idxRD || curRD === emptyVal);
+      // 但右下角如果是空白块，则不要求原图块在此
+      if (curRD === emptyVal) okRD = true;
+      return okLU && okRU && okLD && okRD;
+    }
+    function isPuzzleLooseWin() {
+      let N = puzzleGame && puzzleGame.N ? puzzleGame.N : 3;
+      let arr = puzzleGame.arr;
+      let emptyVal = N*N-1;
+      let okCount = 0;
+      let total = 0;
+      for(let i=0;i<N*N;i++) {
+        if(arr[i]===emptyVal) continue;
+        total++;
+        // 目标位置
+        let target = arr[i];
+        // 当前位置
+        let row = Math.floor(i/N), col = i%N;
+        let trow = Math.floor(target/N), tcol = target%N;
+        // 只要在目标位置的曼哈顿距离≤2
+        if(Math.abs(row-trow)+Math.abs(col-tcol)<=2) okCount++;
+      }
+      // 只要有2/3及以上拼块满足即可
+      return okCount >= Math.ceil(total*2/3);
+    }
+    // 启动昵称输入逻辑
+    function showNicknameInputIfNeeded() {
+      let nickname = localStorage.getItem('cute_nickname');
+      if(nickname) return; // 已有昵称
+      // 在启动动画下方插入输入框
+      let inputDiv = document.createElement('div');
+      inputDiv.id = 'nicknameInputDiv';
+      inputDiv.style.position = 'fixed';
+      inputDiv.style.left = '50%';
+      inputDiv.style.top = '60%';
+      inputDiv.style.transform = 'translate(-50%,0)';
+      inputDiv.style.background = '#fff8';
+      inputDiv.style.borderRadius = '2vw';
+      inputDiv.style.boxShadow = '0 0 1vw #b6e6ff80';
+      inputDiv.style.padding = '4vw 6vw';
+      inputDiv.style.zIndex = 1001;
+      inputDiv.style.textAlign = 'center';
+      inputDiv.innerHTML = `<div style='font-size:4vw;color:#ffb300;margin-bottom:2vw;'>请输入昵称</div><input id='nicknameInput' type='text' maxlength='8' style='font-size:4vw;padding:1vw 3vw;border-radius:2vw;border:1px solid #eee;width:40vw;max-width:180px;margin-bottom:2vw;'><br><button class='cute-btn' style='font-size:4vw;margin-top:2vw;' onclick='saveNickname()'>确定</button>`;
+      document.body.appendChild(inputDiv);
+    }
+    function saveNickname() {
+      let val = document.getElementById('nicknameInput').value.trim().slice(0,8);
+      if(!val) { alert('昵称不能为空'); return; }
+      localStorage.setItem('cute_nickname', val);
+      document.getElementById('nicknameInputDiv').remove();
+      showNicknameOnMainUI();
+    }
+    function showNicknameOnMainUI() {
+      let nickname = localStorage.getItem('cute_nickname')||'我';
+      let bar = document.getElementById('nicknameBar');
+      if(!bar) {
+        bar = document.createElement('div');
+        bar.id = 'nicknameBar';
+        bar.style.position = 'fixed';
+        bar.style.left = '2vw';
+        bar.style.top = '2vw';
+        bar.style.zIndex = 1001;
+        bar.style.fontSize = '5vw';
+        bar.style.color = '#039be5';
+        bar.style.background = '#fff8';
+        bar.style.borderRadius = '2vw';
+        bar.style.padding = '1vw 3vw';
+        bar.style.boxShadow = '0 0 1vw #b6e6ff80';
+        document.body.appendChild(bar);
+      }
+      bar.innerText = nickname;
+    }
+    // 游戏启动后调用
+    showNicknameInputIfNeeded();
+    // 主界面显示昵称
+    if(localStorage.getItem('cute_nickname')) showNicknameOnMainUI();
+    function showAddFriendDialog(codeOrName) {
+      // 弹窗输入备注昵称
+      let div = document.createElement('div');
+      div.id = 'addFriendDialog';
+      div.style.position = 'fixed';
+      div.style.left = '50%';
+      div.style.top = '50%';
+      div.style.transform = 'translate(-50%,-50%)';
+      div.style.background = '#fff';
+      div.style.borderRadius = '4vw';
+      div.style.boxShadow = '0 0 2vw #b6e6ffa0';
+      div.style.padding = '5vw 6vw';
+      div.style.zIndex = 10001;
+      div.style.textAlign = 'center';
+      div.innerHTML = `<div style='font-size:5vw;color:#ffb300;margin-bottom:2vw;'>添加好友</div><div style='font-size:4vw;margin-bottom:2vw;'>好友码或昵称：<b style='color:#039be5;'>${codeOrName}</b></div><input id='addFriendNickname' type='text' maxlength='8' placeholder='备注昵称（可选）' style='font-size:4vw;padding:1vw 3vw;border-radius:2vw;border:1px solid #eee;width:40vw;max-width:180px;margin-bottom:2vw;'><br><button class='cute-btn' style='font-size:4vw;margin-top:2vw;' onclick='addFriendBySearch("${codeOrName}")'>确定添加</button> <button class='cute-btn' style='font-size:4vw;background:#eee;color:#ffb300;margin-top:2vw;' onclick='this.parentNode.remove()'>取消</button>`;
+      document.body.appendChild(div);
+    }
+    function addFriendBySearch(codeOrName) {
+      let nickname = document.getElementById('addFriendNickname').value.trim().slice(0,8) || '好友';
+      let code = codeOrName.toUpperCase();
+      let friends = getFriends();
+      if(friends.find(f=>f.code===code)) { alert('已添加该好友！'); document.getElementById('addFriendDialog').remove(); return; }
+      // 模拟好友信息（可扩展为联网获取）
+      let newFriend = {
+        code,
+        nickname,
+        level: Math.floor(Math.random()*petStatus.level+1),
+        exp: Math.floor(Math.random()*100),
+        deco: Math.floor(Math.random()*5+1),
+        jumpScore: Math.floor(Math.random()*20+1),
+        coin: Math.floor(Math.random()*100)
+      };
+      friends.push(newFriend);
+      saveFriends(friends);
+      document.getElementById('addFriendDialog').remove();
+      closeSocial();
+      openSocial();
+    }
+    // 宠物自动情绪泡泡（升级：每种状态多条文本，结合性格描述）
+    const petMoodAutoReplies = [
+      // 暹罗厘普
+      [
+        // 开心
+        [
+          '我可是最棒的！',
+          '今天也要元气满满！',
+          '搞事担当上线，谁来陪我玩！',
+          '自信是我的代名词！'
+        ],
+        // 普通
+        [
+          '有点无聊，来点刺激的吧~',
+          '需要点新花样！',
+          '我还可以更棒！'
+        ],
+        // 不开心
+        [
+          '我快要发疯啦，快陪我玩！',
+          '怎么没人注意到我！',
+          '我需要舞台！'
+        ]
+      ],
+      // 比格多栋
+      [
+        [
+          '今天也要优雅地躺平~',
+          '懒洋洋才是正经事。',
+          '三分钟热度，今天摆烂。'
+        ],
+        [
+          '有点饿了，懒得动。',
+          '要不先睡一觉？',
+          '人生信条：优雅地摆烂。'
+        ],
+        [
+          '人生好难，还是睡觉吧。',
+          '什么都不想做。',
+          '卷不动了，快来摸摸我。'
+        ]
+      ],
+      // 兔子秀珍
+      [
+        [
+          '谢谢你一直陪着我。',
+          '今天也要温柔待人。',
+          '外热内冷，内心独立。'
+        ],
+        [
+          '有点孤单，想静静。',
+          '其实我喜欢安静的角落。',
+          '偶尔也想一个人呆着。'
+        ],
+        [
+          '有点难过，需要抱抱。',
+          '表面温柔，内心小黑屋。',
+          '别担心，我会好起来的。'
+        ]
+      ],
+      // 张田中
+      [
+        [
+          '胡萝卜是我的全部。',
+          '今天也要丧丧地活着。',
+          'INFP的日常：emo。'
+        ],
+        [
+          '有点emo，想发呆。',
+          '人生如胡萝卜，苦中带甜。',
+          '丧丧的也没关系。'
+        ],
+        [
+          '人生好丧，什么都不想做。',
+          '胡萝卜也会emo。',
+          '需要一点点温暖。'
+        ]
+      ],
+      // 鹈鹕小河
+      [
+        [
+          '今天也要吃吃吃！',
+          '快乐就是吃到撑！',
+          '无厘头的快乐笨蛋。'
+        ],
+        [
+          '有点饿了，快给我好吃的！',
+          '叼点什么好呢？',
+          '吃货的烦恼：吃什么？'
+        ],
+        [
+          '肚子饿扁了，快来救救我！',
+          '想把地球吃掉！',
+          '吃货的世界你不懂。'
+        ]
+      ]
+    ];
+    // 定时自动弹泡泡
+    setInterval(showPetAutoBubble, 15000);
+    // 升级：自动泡泡随机选取文本
+    function showPetAutoBubble() {
+      if(document.querySelector('.pet-bubble-user')) return;
+      let mood = petStatus.mood;
+      let hunger = petStatus.hunger;
+      let idx = currentPet;
+      let moodLevel = mood >= 80 ? 0 : mood >= 50 ? 1 : 2;
+      let hungerLevel = hunger >= 80 ? 0 : hunger >= 50 ? 1 : 2;
+      // 以心情为主，饥饿为辅，偶尔切换
+      let stateIdx = Math.random()<0.5 ? moodLevel : hungerLevel;
+      let replyList = petMoodAutoReplies[idx][stateIdx];
+      let reply = replyList[Math.floor(Math.random()*replyList.length)];
+      let petImg = document.getElementById('petImg');
+      let bubble = document.createElement('div');
+      bubble.className = 'pet-bubble-auto';
+      bubble.style.position = 'fixed';
+      let rect = petImg.getBoundingClientRect();
+      bubble.style.left = (rect.left+rect.width/2)+'px';
+      bubble.style.top = (rect.top-rect.height*0.15)+'px';
+      bubble.style.transform = 'translate(-50%,-100%)';
+      bubble.style.background = '#fff';
+      bubble.style.borderRadius = '2vw';
+      bubble.style.boxShadow = '0 0 1vw #b6e6ff80';
+      bubble.style.padding = '2vw 4vw';
+      bubble.style.fontSize = '4vw';
+      bubble.style.color = '#888';
+      bubble.style.zIndex = 10000;
+      bubble.style.maxWidth = '60vw';
+      bubble.style.wordBreak = 'break-all';
+      bubble.innerText = reply;
+      document.body.appendChild(bubble);
+      setTimeout(()=>{ bubble.remove(); }, 3000);
+    }
+    window.petTouch = petTouch;
+    window.petFeed = petFeed;
+    window.feedPetWithFood = feedPetWithFood;
+    // 宠物抚摸
+    function petTouch(btn) {
+      closePetMenu(btn);
+      petFaceIdx = 1; // 抚摸表情
+      petStatus.mood = Math.min(100, petStatus.mood + 10);
+      addExp(5);
+      savePetStatus();
+      showPetBubble(petTouchReplies[currentPet]);
+      showPetFaceAnim('你抚摸了宠物，心情+10，经验+5！');
+      // 任务计数
+      let task = getTaskData();
+      let today = new Date().toISOString().slice(0,10);
+      if(task.date!==today) { task = {date:today,petTouch:0,petTouchGoal:3,claw:0,clawGoal:1,rewardTouch:false,rewardClaw:false}; }
+      task.petTouch = (task.petTouch||0)+1;
+      saveTaskData(task);
+    }
+    // 宠物喂食
+    function petFeed(btn) {
+      closePetMenu(btn);
+      openBag('food'); // 打开背包并自动切到食物页
+    }
+    let currentDay = new Date().toISOString().slice(0,10);
+    setInterval(()=>{
+      let today = new Date().toISOString().slice(0,10);
+      if(today !== currentDay) {
+        currentDay = today;
+        if(typeof openSocial === 'function') {
+          closeSocial();
+          openSocial();
+        }
+      }
+    }, 30 * 1000); 
+  </script>
+</body>
+</html>
